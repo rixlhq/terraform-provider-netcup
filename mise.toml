@@ -1,10 +1,10 @@
 [tools]
-jactionlint = "2.2.0"
+jactionlint = "2.7.0"
 go = "1.27"
-terraform = "1.16.6"
+terraform = "1.17.3"
 golangci-lint = "2.15.0"
-lefthook = "2.2.2"
-"ubi:goreleaser/goreleaser" = "2.18.3"
+lefthook = "2.2.4"
+"github:goreleaser/goreleaser" = "2.20.3"
 "go:github.com/hashicorp/terraform-plugin-docs/cmd/tfplugindocs" = "v0.25.0"
 
 [hooks]
