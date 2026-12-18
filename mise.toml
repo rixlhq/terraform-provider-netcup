@@ -1,5 +1,5 @@
 [tools]
-jactionlint = "2.7.0"
+arbitre = "3.0.0"
 go = "1.27"
 terraform = "1.17.3"
 golangci-lint = "2.15.0"
