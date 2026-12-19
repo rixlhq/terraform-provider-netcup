@@ -9,6 +9,13 @@ description: |-
 
 Terraform provider for managing netcup infrastructure via the CloudDNS REST API (modern replacement for the netcup Customer Control Panel / CCP DNS API) and SCP REST API (Server Control Panel OpenAPI). Supports CloudDNS records and domains, virtual servers (VPS / Root Server), reverse DNS (rDNS IPv4/IPv6), network interfaces, firewall policies, snapshots, failover IPs, VLANs, custom images, ISOs, provider-defined functions, and ephemeral tokens under Terraform Plugin Framework protocol version 6.
 
+Works with both **Terraform** and **OpenTofu** (protocol version 6) to manage netcup infrastructure across two official APIs:
+
+- **CloudDNS REST API** (`https://api.netcup.com`) — atomic, strict changesets for DNS records and domain metadata (modern replacement for the legacy CCP DNS API).
+- **Server Control Panel (SCP) REST API** (`https://www.servercontrolpanel.de/scp-core`) — manage virtual servers (**VPS / Root Server**), **reverse DNS (rDNS)**, network interfaces, **firewalls**, **VLANs**, **failover IPs**, **snapshots**, **custom images / ISOs**, tasks, and account SSH keys.
+
+Protocol version 6 features include **ephemeral resources** (`netcup_scp_access_token`, Terraform / OpenTofu >= 1.10) and **provider functions** (`provider::netcup::ip_version`, Terraform / OpenTofu >= 1.8).
+
 ## Example Usage
 
 ```terraform
@@ -22,12 +29,50 @@ terraform {
 }
 
 provider "netcup" {
-  clouddns_api_key = var.netcup_clouddns_api_key # CCP Master Data > API > API Keys
+  # CloudDNS bearer API key (CCP Master Data > API > API Keys).
+  # Can also be set via NETCUP_CLOUDDNS_API_KEY.
+  clouddns_api_key = var.netcup_clouddns_api_key
 
-  scp_access_token  = var.netcup_scp_access_token  # SCP OAuth / Bearer access token
-  scp_refresh_token = var.netcup_scp_refresh_token # optional: for automatic token refresh
+  # SCP OAuth bearer access token and optional refresh token.
+  # Can also be set via NETCUP_SCP_ACCESS_TOKEN and NETCUP_SCP_REFRESH_TOKEN.
+  # On Terraform >= 1.10, consider using ephemeral "netcup_scp_access_token".
+  scp_access_token  = var.netcup_scp_access_token
+  scp_refresh_token = var.netcup_scp_refresh_token
 }
 ```
+
+## Authentication & Environment Variables
+
+All provider attributes can be supplied via environment variables when unset or empty:
+
+| Environment Variable | Provider Attribute | API | Description |
+| :--- | :--- | :--- | :--- |
+| `NETCUP_CLOUDDNS_API_KEY` | `clouddns_api_key` | CloudDNS | Bearer API key from **CCP > Master Data > API > API Keys**. |
+| `NETCUP_CLOUDDNS_BASE_URL` | `clouddns_base_url` | CloudDNS | Optional base URL override (default: `https://api.netcup.com`). |
+| `NETCUP_SCP_ACCESS_TOKEN` | `scp_access_token` | SCP | Short-lived Bearer access token from the OAuth 2.0 / OIDC device-code flow. |
+| `NETCUP_SCP_REFRESH_TOKEN` | `scp_refresh_token` | SCP | Offline refresh token used to obtain or automatically refresh access tokens. |
+| `NETCUP_SCP_BASE_URL` | `scp_base_url` | SCP | Optional base URL override (default: `https://www.servercontrolpanel.de/scp-core`). |
+
+Configure CloudDNS credentials, SCP credentials, or both depending on the resources you manage.
+
+## Guides
+
+- [Getting Started](guides/getting-started.md) — end-to-end setup for Terraform and OpenTofu covering CloudDNS, servers, SSH keys, firewall policies, and rDNS.
+- [SCP Authentication](guides/scp-authentication.md) — OAuth 2.0 / OIDC device-code flow, automatic refresh, ephemeral tokens, expiration, and revocation.
+- [Migrating from Legacy DNS to CloudDNS](guides/migrating-to-clouddns.md) — zero-downtime migration from the deprecated CCP DNS API using `removed` and `import` blocks.
+- [API Coverage](guides/api-coverage.md) — complete mapping of CloudDNS REST, SCP REST, and OAuth 2.0 endpoints to provider resources, data sources, and actions.
+
+## Resources & Data Sources Overview
+
+| Category | Resources | Data Sources | Ephemeral / Functions |
+| :--- | :--- | :--- | :--- |
+| **CloudDNS** | `netcup_clouddns_record` | `netcup_clouddns_domains`, `netcup_clouddns_records` | — |
+| **Servers** | `netcup_scp_server`, `netcup_scp_server_action` | `netcup_scp_server`, `netcup_scp_servers`, `netcup_scp_server_metrics`, `netcup_scp_server_logs` | — |
+| **Networking & rDNS** | `netcup_scp_rdns`, `netcup_scp_server_interface`, `netcup_scp_failover_ip_v4`, `netcup_scp_failover_ip_v6`, `netcup_scp_user_vlan` | `netcup_scp_rdns_ipv4`, `netcup_scp_rdns_ipv6`, `netcup_scp_server_interface`, `netcup_scp_server_interfaces`, `netcup_scp_user_failoverips_v4`, `netcup_scp_user_failoverips_v6`, `netcup_scp_user_vlan`, `netcup_scp_user_vlans`, `netcup_scp_vlan` | `provider::netcup::ip_version` |
+| **Firewalls** | `netcup_scp_user_firewall_policy`, `netcup_scp_server_interface_firewall` | `netcup_scp_user_firewall_policy`, `netcup_scp_user_firewall_policies` | — |
+| **Snapshots, Disks, Custom Images & ISOs** | `netcup_scp_server_snapshot` | `netcup_scp_server_snapshot`, `netcup_scp_server_snapshots`, `netcup_scp_server_disk`, `netcup_scp_server_disks`, `netcup_scp_server_disk_supported_drivers`, `netcup_scp_server_imageflavours`, `netcup_scp_server_iso`, `netcup_scp_server_isoimages`, `netcup_scp_user_image`, `netcup_scp_user_image_part`, `netcup_scp_user_images`, `netcup_scp_user_iso`, `netcup_scp_user_iso_part`, `netcup_scp_user_isos` | — |
+| **Account & Access** | `netcup_scp_user`, `netcup_scp_user_ssh_key` | `netcup_scp_user`, `netcup_scp_user_ssh_keys`, `netcup_scp_user_logs` | `netcup_scp_access_token` |
+| **Tasks & Status** | `netcup_scp_task_action` | `netcup_scp_task`, `netcup_scp_tasks`, `netcup_scp_maintenance` *(deprecated)*, `netcup_scp_server_guest_agent`, `netcup_scp_server_guest_agent_status`, `netcup_scp_server_gpu_driver`, `netcup_scp_server_rescuesystem` | — |
 
 <!-- schema generated by tfplugindocs -->
 ## Schema
