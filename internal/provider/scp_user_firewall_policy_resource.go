@@ -98,6 +98,12 @@ var scpUserFirewallPolicySpec = scpCrudResourceSpec{
 	pathParams:    []string{attrUserID, "id"},
 	bodyExclude:   []string{attrUserID, "id"},
 	importIDAttrs: []string{attrUserID, "id"},
+	// The update endpoint returns a 202 task whose result only carries the id,
+	// not the full resource, so a read-back is required to populate the rule
+	// fields (e.g. number_of_effective_rules) that are Optional+Computed and
+	// therefore plan as unknown. Without it the state is returned with unknown
+	// values and Terraform rejects it after apply.
+	updateReadsBack: true,
 }
 
 // NewScpUserFirewallPolicyResource returns a resource that manages netcup SCP
