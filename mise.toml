@@ -45,9 +45,9 @@ run = "golangci-lint run ./..."
 [tasks.docs]
 description = "Generate Terraform Registry docs from the SCP OpenAPI spec"
 run = [
-  "python3 tools/openapi_descriptions.py",
+  "go run ./tools/openapidescriptions",
   "tfplugindocs generate --provider-name netcup",
-  "python3 tools/doc_subcategories.py",
+  "go run ./tools/docsubcategories",
 ]
 
 [tasks.default]
