@@ -1,7 +1,7 @@
 resource "netcup_scp_user" "example" {
   user_id = 12345
 
-  language = "en"
+  language  = "en"
   time_zone = "Europe/Berlin"
 
   show_nickname     = true
