@@ -184,9 +184,29 @@ func TestCloudDNSSafety(t *testing.T) {
 			t.Fatalf("error=%v", err)
 		}
 	})
-	t.Run("pagination loop", func(t *testing.T) {
+	t.Run("single page reports same next page", func(t *testing.T) {
 		t.Parallel()
 		s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			reply(t, w, `{"success":true,"result":[{"id":1,"fqdn":"example.com","isDnsManaged":true}],"meta":{"pagination":{"page":1,"perPage":50,"totalEntries":7,"previousPage":1,"nextPage":1,"lastPage":1}}}`)
+		}))
+		defer s.Close()
+		c, err := clouddnsclient.New("key", s.URL, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		domains, err := c.Domains(t.Context())
+		if err != nil {
+			t.Fatalf("single-page result should not error: %v", err)
+		}
+		if len(domains) != 1 || domains[0].ID != 1 {
+			t.Fatalf("domains: %+v", domains)
+		}
+	})
+	t.Run("nonadvancing next page terminates", func(t *testing.T) {
+		t.Parallel()
+		calls := 0
+		s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			calls++
 			reply(t, w, `{"success":true,"result":[],"meta":{"pagination":{"nextPage":1}}}`)
 		}))
 		defer s.Close()
@@ -194,8 +214,25 @@ func TestCloudDNSSafety(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		if _, err := c.Domains(t.Context()); err != nil {
+			t.Fatalf("nonadvancing page should terminate: %v", err)
+		}
+		if calls != 1 {
+			t.Fatalf("requests=%d, want one", calls)
+		}
+	})
+	t.Run("runaway next page", func(t *testing.T) {
+		t.Parallel()
+		s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			reply(t, w, `{"success":true,"result":[],"meta":{"pagination":{"nextPage":100001}}}`)
+		}))
+		defer s.Close()
+		c, err := clouddnsclient.New("key", s.URL, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
 		if _, err := c.Domains(t.Context()); err == nil {
-			t.Fatal("accepted nonadvancing page")
+			t.Fatal("accepted runaway page")
 		}
 	})
 	t.Run("no redirects", testNoRedirect)
