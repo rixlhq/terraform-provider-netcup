@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.1.2](https://github.com/rixlhq/terraform-provider-netcup/compare/v2.1.1...v2.1.2) (2026-12-19)
+
+
+### Bug Fixes
+
+* **clouddns:** stop paginating when nextPage does not advance ([97c8c52](https://github.com/rixlhq/terraform-provider-netcup/commit/97c8c52c115ecebf525263f42dae61c1660bfc74)), refs [#50](https://github.com/rixlhq/terraform-provider-netcup/issues/50)
+
 ## [2.1.1](https://github.com/rixlhq/terraform-provider-netcup/compare/v2.1.0...v2.1.1) (2026-10-24)
 
 
