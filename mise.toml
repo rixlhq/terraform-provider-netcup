@@ -4,7 +4,7 @@ go = "1.27.5"
 terraform = "1.17.3"
 golangci-lint = "2.16.0"
 lefthook = "2.3.3"
-"github:goreleaser/goreleaser" = "2.20.6"
+goreleaser = "2.20.6"
 "go:github.com/hashicorp/terraform-plugin-docs/cmd/tfplugindocs" = "v0.25.0"
 
 [hooks]
