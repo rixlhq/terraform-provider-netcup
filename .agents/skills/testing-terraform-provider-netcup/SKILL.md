@@ -47,7 +47,7 @@ CGO_ENABLED=0 mise exec -- go build -o /tmp/terraform-provider-netcup .
 mise run docs
 ```
 
-`mise run docs` first runs `tools/openapi_descriptions.py`, which fetches the live SCP OpenAPI spec and patches the generated data source schemas, then runs `tfplugindocs generate`. `git diff --stat` should be empty after generation.
+`mise run docs` first runs `go run ./tools/openapidescriptions`, which fetches the live SCP OpenAPI spec and patches the generated data source schemas, then runs `tfplugindocs generate`, and finally runs `go run ./tools/docsubcategories`. `git diff --stat` should be empty after generation.
 
 ## Snapshot release build
 
