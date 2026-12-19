@@ -30,9 +30,9 @@ resource "netcup_scp_server_action" "disk_driver" {
   server_id = 12345
   action    = "disk_driver_update"
 
-  body = jsonencode({
+  arguments = {
     driver = "VIRTIO_SCSI"
-  })
+  }
 }
 
 # Install an image from a public image flavour.
