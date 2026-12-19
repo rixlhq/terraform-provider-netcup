@@ -1,6 +1,6 @@
 ---
 page_title: "Migrating from Legacy DNS to CloudDNS - Terraform Provider for Netcup"
-subcategory: "Guides"
+subcategory: ""
 description: |-
   Step-by-step guide for migrating existing netcup DNS configurations from the deprecated legacy CCP DNS API to the modern CloudDNS REST API.
 ---
@@ -93,9 +93,36 @@ resource "netcup_clouddns_record" "web" {
 
 Because Netcup preserves your records when activating CloudDNS, you do not need to delete or recreate records. Use one of the following approaches:
 
-### Option A: Declarative `import` block (Terraform >= 1.5)
+### Option A: Declarative `removed` and `import` blocks (Terraform / OpenTofu >= 1.7, recommended)
 
-Add an `import` block to your Terraform code using the human-friendly composite syntax (`domain_id/name/type/rdata`):
+The safest, fully declarative migration avoids manual state manipulation by pairing a `removed` block (`destroy = false`) with an `import` block using the human-friendly composite syntax (`domain_id/name/type/rdata`):
+
+```hcl
+removed {
+  from = netcup_dns_record.web
+
+  lifecycle {
+    destroy = false
+  }
+}
+
+import {
+  to = netcup_clouddns_record.web
+  id = "12345/www/A/192.0.2.1"
+}
+```
+
+Run:
+```shell
+terraform plan
+terraform apply
+```
+
+Once applied, you can remove the temporary `removed` and `import` blocks from your configuration.
+
+### Option B: Declarative `import` block with CLI state removal (Terraform >= 1.5)
+
+If you are on Terraform 1.5 or 1.6, add an `import` block using the composite syntax (`domain_id/name/type/rdata`):
 
 ```hcl
 import {
@@ -111,7 +138,7 @@ terraform plan
 terraform apply
 ```
 
-### Option B: CLI Import
+### Option C: CLI Import
 
 1. Remove the old legacy resource from state:
    ```shell
@@ -126,3 +153,11 @@ terraform apply
    terraform import netcup_clouddns_record.web '12345/59994952-e024-4871-b04d-546d66f25e73'
    ```
 3. Run `terraform plan` to confirm no drift.
+
+---
+
+## Related Guides
+
+- [Getting Started](getting-started.md) — end-to-end Terraform and OpenTofu examples.
+- [SCP Authentication Guide](scp-authentication.md) — authenticating against the netcup SCP REST API.
+- [API Coverage](api-coverage.md) — full endpoint-to-resource mapping for CloudDNS and SCP.

@@ -10,6 +10,8 @@ description: |-
 
 Exchanges a netcup SCP refresh token for a short-lived access token. The result is not stored in Terraform state.
 
+> **Note:** Ephemeral resources require Terraform **1.10 or newer**. For setup details, OAuth token lifecycle, and environment variable alternatives, see the [SCP authentication guide](../guides/scp-authentication.md).
+
 ## Example Usage
 
 ```terraform
