@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.1.3](https://github.com/rixlhq/terraform-provider-netcup/compare/v2.1.2...v2.1.3) (2026-12-19)
+
+
+### Bug Fixes
+
+* **scp:** read back firewall policy after update ([36957d6](https://github.com/rixlhq/terraform-provider-netcup/commit/36957d6e15edb68dd77de72e2a2d981dcc5aa561)), refs [#52](https://github.com/rixlhq/terraform-provider-netcup/issues/52)
+
 ## [2.1.2](https://github.com/rixlhq/terraform-provider-netcup/compare/v2.1.1...v2.1.2) (2026-12-19)
 
 
