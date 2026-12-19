@@ -1,5 +1,37 @@
 # Changelog
 
+## [2.2.0](https://github.com/rixlhq/terraform-provider-netcup/compare/v2.1.3...v2.2.0) (2026-12-19)
+
+
+### Features
+
+* **docs:** add action resource templates documenting no-import behavior ([f5eb670](https://github.com/rixlhq/terraform-provider-netcup/commit/f5eb670cc4f0ae9f23b34474527e8178ad442a7d))
+* **docs:** add AGENTS.md and automated docs checks in CI and lefthook ([4eb22b8](https://github.com/rixlhq/terraform-provider-netcup/commit/4eb22b8702d259cc53089de287ec3b08e4fe7572))
+* **docs:** add API coverage guide ([35c90da](https://github.com/rixlhq/terraform-provider-netcup/commit/35c90da78ffe6c6209084a1536cefeeb5d428dc7))
+* **docs:** add failover IP and firewall policy data source examples ([5d75bfa](https://github.com/rixlhq/terraform-provider-netcup/commit/5d75bfa84f12e2560908195b518973d5706fed4d))
+* **docs:** add getting started guide ([5beac18](https://github.com/rixlhq/terraform-provider-netcup/commit/5beac18715229d48d65a7a4bc821c1a474e7a8a4))
+* **docs:** add provider overview index template ([9c7fa2e](https://github.com/rixlhq/terraform-provider-netcup/commit/9c7fa2e70e36ed566f1316a6fcb71d94a2cc7563))
+* **docs:** add rDNS and VLAN data source examples ([68139fc](https://github.com/rixlhq/terraform-provider-netcup/commit/68139fce90d057dbca655ed1938d614d9732bdf0))
+* **docs:** add Registry subcategory generator for generated docs ([d067fac](https://github.com/rixlhq/terraform-provider-netcup/commit/d067facec125b716517bc65904afba3f34b59528))
+* **docs:** add SCP authentication guide ([b4f2636](https://github.com/rixlhq/terraform-provider-netcup/commit/b4f2636ffb7779f8e34e5ab5f243d038839a97df))
+* **docs:** add server disk data source examples ([e528166](https://github.com/rixlhq/terraform-provider-netcup/commit/e528166049b4970e43976aaf970736c9f4ef2c8d))
+* **docs:** add server interface and snapshot data source examples ([36fca58](https://github.com/rixlhq/terraform-provider-netcup/commit/36fca58472bd79371e8084984d4df0b3286c894b))
+* **docs:** add server runtime and inspection data source examples ([9825f54](https://github.com/rixlhq/terraform-provider-netcup/commit/9825f5408af9e3f30fa4295016d3be820e325156))
+* **docs:** add task and maintenance data source examples ([2dfb249](https://github.com/rixlhq/terraform-provider-netcup/commit/2dfb2490b3f15547a88e49ca4479f271dfc54ff7))
+* **docs:** add user image and ISO data source examples ([173f086](https://github.com/rixlhq/terraform-provider-netcup/commit/173f086e3bd55012b50c56add49c1f9afd6cd0e0))
+* **docs:** add user logs and SSH keys data source examples ([c4b12f4](https://github.com/rixlhq/terraform-provider-netcup/commit/c4b12f4042dccfc530aff5361db09a34dc8c6ef8))
+* **docs:** enhance scp_access_token ephemeral resource template ([ad50906](https://github.com/rixlhq/terraform-provider-netcup/commit/ad5090669f7c8327146b2bffca414974446b1228))
+* **docs:** polish README with OpenTofu note and guide links ([43cd7c7](https://github.com/rixlhq/terraform-provider-netcup/commit/43cd7c7b8007ffa2bf8ca958666d9a7c77998465))
+* **docs:** regenerate Registry documentation with guides, examples, and subcategories ([2e46127](https://github.com/rixlhq/terraform-provider-netcup/commit/2e461274fc73161970b1706f019da73b84d13a85))
+* **docs:** replace Python doc tooling scripts with Go ([3ae4ea7](https://github.com/rixlhq/terraform-provider-netcup/commit/3ae4ea7f1edc1a1c06c860fb674c540e31877bc3))
+* **docs:** standardize and polish existing provider and resource examples ([bdb69da](https://github.com/rixlhq/terraform-provider-netcup/commit/bdb69da4be9efd1419aa793c0c028d847a596cbb))
+
+
+### Bug Fixes
+
+* **docs:** improve CloudDNS migration guide with removed block ([1848a00](https://github.com/rixlhq/terraform-provider-netcup/commit/1848a00e20415c66d233d04cd56ac92037df8c70))
+* **docs:** update stale version constraint and fix example bugs ([cf5d3a2](https://github.com/rixlhq/terraform-provider-netcup/commit/cf5d3a2103c150d6675c0383a2d6158e932f4eed))
+
 ## [2.1.3](https://github.com/rixlhq/terraform-provider-netcup/compare/v2.1.2...v2.1.3) (2026-12-19)
 
 
