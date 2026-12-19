@@ -106,8 +106,14 @@ func list[T any](ctx context.Context, c *Client, path string) ([]T, error) {
 			return all, nil
 		}
 		next := response.Meta.Pagination.NextPage
-		if next <= page || next > 100000 {
+		if next > 100000 {
 			return nil, fmt.Errorf("invalid CloudDNS pagination: next page %d after %d", next, page)
+		}
+		if next <= page {
+			// netcup reports nextPage equal to the current page (rather than
+			// omitting it) once the last page has been reached, so a
+			// single-page result returns nextPage 1 after page 1.
+			return all, nil
 		}
 		page = next
 	}
