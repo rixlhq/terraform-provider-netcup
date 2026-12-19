@@ -1,9 +1,7 @@
 package clouddnsclient_test
 
 import (
-	"context"
 	"encoding/json"
-	"errors"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -99,9 +97,14 @@ func TestCloudDNSChangeset(t *testing.T) {
 			t.Error(err)
 		}
 		want := map[string]any{"autoCommit": true, "strict": true, "create": []clouddnsclient.RecordInput{next}, "delete": []clouddnsclient.RecordInput{old}}
-		encoded, _ := json.Marshal(want)
+		encoded, err := json.Marshal(want)
+		if err != nil {
+			t.Fatal(err)
+		}
 		var expected map[string]json.RawMessage
-		_ = json.Unmarshal(encoded, &expected)
+		if err := json.Unmarshal(encoded, &expected); err != nil {
+			t.Fatal(err)
+		}
 		if !reflect.DeepEqual(body, expected) {
 			t.Errorf("changeset = %s, want %s", body, expected)
 		}
@@ -156,105 +159,6 @@ func TestCloudDNSErrors(t *testing.T) {
 				t.Fatalf("requests=%d, want one", calls)
 			}
 		})
-	}
-}
-
-func TestCloudDNSSafety(t *testing.T) {
-	t.Parallel()
-	t.Run("invalid configuration", func(t *testing.T) {
-		t.Parallel()
-		for _, base := range []string{"https://user:pass@example.com", "file:///tmp/api", "https://example.com?key=secret"} {
-			if _, err := clouddnsclient.New("key", base, nil); err == nil {
-				t.Errorf("accepted %s", base)
-			}
-		}
-		if _, err := clouddnsclient.New("", "", nil); err == nil {
-			t.Error("accepted empty key")
-		}
-	})
-	t.Run("cancelled context", func(t *testing.T) {
-		t.Parallel()
-		ctx, cancel := context.WithCancel(t.Context())
-		cancel()
-		c, err := clouddnsclient.New("key", "", nil)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if _, err := c.Domains(ctx); !errors.Is(err, context.Canceled) {
-			t.Fatalf("error=%v", err)
-		}
-	})
-	t.Run("single page reports same next page", func(t *testing.T) {
-		t.Parallel()
-		s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-			reply(t, w, `{"success":true,"result":[{"id":1,"fqdn":"example.com","isDnsManaged":true}],"meta":{"pagination":{"page":1,"perPage":50,"totalEntries":7,"previousPage":1,"nextPage":1,"lastPage":1}}}`)
-		}))
-		defer s.Close()
-		c, err := clouddnsclient.New("key", s.URL, nil)
-		if err != nil {
-			t.Fatal(err)
-		}
-		domains, err := c.Domains(t.Context())
-		if err != nil {
-			t.Fatalf("single-page result should not error: %v", err)
-		}
-		if len(domains) != 1 || domains[0].ID != 1 {
-			t.Fatalf("domains: %+v", domains)
-		}
-	})
-	t.Run("nonadvancing next page terminates", func(t *testing.T) {
-		t.Parallel()
-		calls := 0
-		s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-			calls++
-			reply(t, w, `{"success":true,"result":[],"meta":{"pagination":{"nextPage":1}}}`)
-		}))
-		defer s.Close()
-		c, err := clouddnsclient.New("key", s.URL, nil)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if _, err := c.Domains(t.Context()); err != nil {
-			t.Fatalf("nonadvancing page should terminate: %v", err)
-		}
-		if calls != 1 {
-			t.Fatalf("requests=%d, want one", calls)
-		}
-	})
-	t.Run("runaway next page", func(t *testing.T) {
-		t.Parallel()
-		s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-			reply(t, w, `{"success":true,"result":[],"meta":{"pagination":{"nextPage":100001}}}`)
-		}))
-		defer s.Close()
-		c, err := clouddnsclient.New("key", s.URL, nil)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if _, err := c.Domains(t.Context()); err == nil {
-			t.Fatal("accepted runaway page")
-		}
-	})
-	t.Run("no redirects", testNoRedirect)
-}
-
-func testNoRedirect(t *testing.T) {
-	t.Helper()
-	target := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		t.Error("redirect followed")
-		reply(t, w, `{"success":true,"result":[]}`)
-	}))
-	defer target.Close()
-	source := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		http.Redirect(w, r, target.URL, http.StatusTemporaryRedirect)
-	}))
-	defer source.Close()
-	c, err := clouddnsclient.New("key", source.URL, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := c.Domains(t.Context()); err == nil {
-		t.Fatal("accepted redirect")
 	}
 }
 

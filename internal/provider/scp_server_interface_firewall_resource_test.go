@@ -79,14 +79,16 @@ func newFirewallMockServer(t *testing.T) *httptest.Server {
 		switch r.Method {
 		case http.MethodGet:
 			w.Header().Set("Content-Type", "application/json")
-			_ = json.NewEncoder(w).Encode(map[string]any{
+			if err := json.NewEncoder(w).Encode(map[string]any{
 				"active":              state.Active,
 				"consistent":          true,
 				"copiedPolicies":      state.CopiedPolicies,
 				"userPolicies":        state.UserPolicies,
 				"ingressImplicitRule": "DROP_ALL",
 				"egressImplicitRule":  "ACCEPT_ALL",
-			})
+			}); err != nil {
+				t.Error(err)
+			}
 		case http.MethodPut:
 			var payload firewallMockState
 			if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
@@ -101,7 +103,9 @@ func newFirewallMockServer(t *testing.T) *httptest.Server {
 
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusAccepted)
-			_ = json.NewEncoder(w).Encode(map[string]any{"uuid": "task-1", "state": taskStateFinished})
+			if err := json.NewEncoder(w).Encode(map[string]any{"uuid": "task-1", "state": taskStateFinished}); err != nil {
+				t.Error(err)
+			}
 		default:
 			http.Error(w, "not allowed", http.StatusMethodNotAllowed)
 		}

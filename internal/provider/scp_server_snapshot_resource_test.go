@@ -175,7 +175,9 @@ func newSnapshotMockServer(t *testing.T) *httptest.Server {
 	mux.HandleFunc("/scp-core/api/v1/servers/12345/snapshots/test-snap", mock.handleReadOrDelete)
 	mux.HandleFunc("/scp-core/api/v1/tasks/task-snapshot-1", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(snapshotTaskResponse{UUID: "task-snapshot-1", State: taskStateFinished})
+		if err := json.NewEncoder(w).Encode(snapshotTaskResponse{UUID: "task-snapshot-1", State: taskStateFinished}); err != nil {
+			t.Error(err)
+		}
 	})
 
 	return httptest.NewServer(mux)

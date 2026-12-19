@@ -86,7 +86,9 @@ func newSCPMockServer(t *testing.T) *httptest.Server {
 			state.RDNS = payload.RDNS
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusOK)
-			_ = json.NewEncoder(w).Encode(state)
+			if err := json.NewEncoder(w).Encode(state); err != nil {
+				t.Error(err)
+			}
 		default:
 			http.Error(w, "not allowed", http.StatusMethodNotAllowed)
 		}
@@ -96,7 +98,9 @@ func newSCPMockServer(t *testing.T) *httptest.Server {
 		switch r.Method {
 		case http.MethodGet:
 			w.Header().Set("Content-Type", "application/json")
-			_ = json.NewEncoder(w).Encode(state)
+			if err := json.NewEncoder(w).Encode(state); err != nil {
+				t.Error(err)
+			}
 		case http.MethodDelete:
 			w.WriteHeader(http.StatusNoContent)
 		default:

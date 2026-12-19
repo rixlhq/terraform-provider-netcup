@@ -19,10 +19,12 @@ func TestFirewallPolicyTaskFailure(t *testing.T) {
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 				w.Header().Set("Content-Type", "application/json")
 				w.WriteHeader(http.StatusAccepted)
-				_ = json.NewEncoder(w).Encode(map[string]any{
+				if err := json.NewEncoder(w).Encode(map[string]any{
 					"firewallPolicy": map[string]any{"id": 1},
 					"taskInfo":       map[string]any{"uuid": "failed-task", "state": state, "message": "update failed"},
-				})
+				}); err != nil {
+					t.Error(err)
+				}
 			}))
 			defer server.Close()
 			c := scpclient.New("token", "", server.URL, server.Client())
