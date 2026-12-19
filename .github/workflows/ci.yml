@@ -27,6 +27,9 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: 'go.mod'
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_wrapper: false
       - run: go mod download
       - name: Check formatting
         run: test -z "$(gofmt -s -l -e .)"
@@ -40,3 +43,7 @@ jobs:
             run: go test ./...
           - name: Build
             run: CGO_ENABLED=0 go build -o ./build/terraform-provider-netcup .
+          - name: Check docs and examples
+            run: |
+              go run ./tools/docsubcategories --check
+              terraform fmt -check -recursive -diff examples/

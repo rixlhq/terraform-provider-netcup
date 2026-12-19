@@ -50,6 +50,13 @@ run = [
   "go run ./tools/docsubcategories",
 ]
 
+[tasks.docs-check]
+description = "Validate Registry docs metadata, examples, imports, links, and HCL formatting"
+run = [
+  "go run ./tools/docsubcategories --check",
+  "terraform fmt -check -recursive -diff examples/",
+]
+
 [tasks.default]
 description = "Default local development check"
 run = [
