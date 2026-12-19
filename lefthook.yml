@@ -15,6 +15,17 @@ pre-commit:
         - ".github/actions/**/action.{yml,yaml}"
         - ".github/dependabot.{yml,yaml}"
       run: mise exec -- arbitre --profile correctness --shellcheck= {staged_files}
+    docs-check:
+      glob:
+        - "docs/**"
+        - "examples/**"
+        - "templates/**"
+        - "README.md"
+        - "tools/docsubcategories/**"
+      run: mise exec -- go run ./tools/docsubcategories --check
+    terraform-fmt:
+      glob: "examples/**/*.tf"
+      run: mise exec -- terraform fmt -check -diff {staged_files}
 pre-push:
   parallel: true
   commands:
@@ -22,3 +33,5 @@ pre-push:
       run: mise run test
     build:
       run: mise run build
+    docs-check:
+      run: mise run docs-check

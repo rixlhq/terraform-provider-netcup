@@ -96,11 +96,12 @@ var (
 type result struct {
 	missing   []string
 	outOfDate []string
+	issues    []string
 	updated   int
 }
 
 func main() {
-	checkOnly := flag.Bool("check", false, "exit non-zero if any doc file is unmapped or outdated")
+	checkOnly := flag.Bool("check", false, "exit non-zero if any doc file is unmapped, outdated, or missing examples/imports/links")
 	root := flag.String("docs-dir", docsDir, "path to generated docs directory")
 	flag.Parse()
 
@@ -109,12 +110,30 @@ func main() {
 		fmt.Fprintf(os.Stderr, "error: %v\n", err)
 		os.Exit(1)
 	}
+	if *checkOnly {
+		if err := runDocChecks(*root, &res); err != nil {
+			fmt.Fprintf(os.Stderr, "error: %v\n", err)
+			os.Exit(1)
+		}
+	}
+	reportAndExit(res)
+}
+
+func reportAndExit(res result) {
+	failed := false
 	if len(res.missing) > 0 {
 		fmt.Fprintf(os.Stderr, "Unmapped doc files (add to subcategories): %s\n", strings.Join(res.missing, ", "))
-		os.Exit(1)
+		failed = true
 	}
 	if len(res.outOfDate) > 0 {
 		fmt.Fprintf(os.Stderr, "Docs with outdated subcategory: %s\n", strings.Join(res.outOfDate, ", "))
+		failed = true
+	}
+	for _, issue := range res.issues {
+		fmt.Fprintf(os.Stderr, "Doc check failed: %s\n", issue)
+		failed = true
+	}
+	if failed {
 		os.Exit(1)
 	}
 	if _, err := fmt.Fprintf(os.Stdout, "Updated subcategory frontmatter in %d doc file(s).\n", res.updated); err != nil {
