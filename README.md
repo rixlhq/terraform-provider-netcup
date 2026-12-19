@@ -5,7 +5,7 @@
 [![CI](https://github.com/rixlhq/terraform-provider-netcup/actions/workflows/ci.yml/badge.svg)](https://github.com/rixlhq/terraform-provider-netcup/actions/workflows/ci.yml)
 [![License: MPL-2.0](https://img.shields.io/github/license/rixlhq/terraform-provider-netcup)](LICENSE)
 
-A [Terraform](https://www.terraform.io) provider for managing infrastructure at [netcup](https://www.netcup.com) via official netcup REST APIs:
+A [Terraform](https://www.terraform.io) and [OpenTofu](https://opentofu.org) provider for managing infrastructure at [netcup](https://www.netcup.com) via official netcup REST APIs:
 
 - **[CloudDNS REST API](https://www.netcup.com/en/helpcenter/documentation/domain/cloud-dns)** (Bearer API) — modern replacement for the legacy Customer Control Panel (CCP) DomainWebservice DNS API; manage DNS records and query domain metadata with atomic changesets.
 - **[Server Control Panel (SCP) REST API](https://www.netcup.com/en/helpcenter/documentation/server/rest-api)** (OpenAPI / OAuth 2.0) — manage virtual servers (VPS / Root Server), reverse DNS (rDNS IPv4 & IPv6), network interfaces, VLANs, failover IPs, firewall policies, snapshots, custom disk images, and ISOs.
@@ -18,9 +18,16 @@ Built with the modern **Terraform Plugin Framework** (protocol version 6), suppo
 
 ## Requirements
 
-- [Terraform](https://developer.hashicorp.com/terraform/downloads) >= 1.0 (>= 1.10 for ephemeral resources, >= 1.8 for provider-defined functions)
+- [Terraform](https://developer.hashicorp.com/terraform/downloads) >= 1.0 or [OpenTofu](https://opentofu.org/docs/intro/install/) >= 1.6 (>= 1.8 for provider-defined functions, >= 1.10 for ephemeral resources)
 - [Go](https://go.dev/doc/install) >= 1.26
 - [mise](https://mise.jdx.dev/) (recommended for running tasks and installing tools)
+
+## Documentation & Guides
+
+- [Getting Started](docs/guides/getting-started.md) — end-to-end setup for Terraform and OpenTofu covering CloudDNS, VPS / Root Servers, SSH keys, firewall policies, and reverse DNS (rDNS).
+- [SCP Authentication](docs/guides/scp-authentication.md) — OAuth 2.0 / OIDC device-code flow, automatic refresh, ephemeral tokens, expiration, and revocation.
+- [Migrating from Legacy DNS to CloudDNS](docs/guides/migrating-to-clouddns.md) — zero-downtime migration from the deprecated CCP DNS API using `removed` and `import` blocks.
+- [API Coverage](docs/guides/api-coverage.md) — complete mapping of CloudDNS REST, SCP REST, and OAuth 2.0 endpoints to provider resources, data sources, and actions.
 
 ## Overview of Resources & Data Sources
 
@@ -57,7 +64,7 @@ provider "netcup" {
 ```
 
 - **CloudDNS API keys** are generated in **CCP > Master Data > API > API Keys**.
-- **SCP tokens** are generated via the netcup SCP OAuth 2.0 device-code flow.
+- **SCP tokens** are generated via the netcup SCP OAuth 2.0 device-code flow. See the [SCP Authentication Guide](docs/guides/scp-authentication.md).
 
 ## CloudDNS Resources and Data Sources
 
@@ -120,4 +127,14 @@ resource "netcup_scp_rdns" "example" {
   ip         = "1.2.3.4"
   rdns       = "host.example.com"
 }
+```
+
+## Development
+
+Use [mise](https://mise.jdx.dev/) to run tests, linting, and documentation generation:
+
+```shell
+mise run test # run unit tests
+mise run lint # run golangci-lint
+mise run docs # refresh SCP OpenAPI descriptions and regenerate docs/ with tfplugindocs
 ```
