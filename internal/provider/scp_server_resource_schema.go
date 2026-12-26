@@ -2,6 +2,7 @@ package provider
 
 import (
 	"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
+	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
@@ -54,12 +55,16 @@ var scpServerResourceSchema = schema.Schema{
 			Description: "Boot order as a list of values such as HDD, CDROM, NETWORK.",
 			Validators: []validator.List{
 				listvalidator.SizeAtLeast(1),
+				listvalidator.ValueStringsAre(stringvalidator.OneOf("HDD", "CDROM", "NETWORK")),
 			},
 		},
 		"os_optimization": schema.StringAttribute{
 			Optional:    true,
 			Computed:    true,
 			Description: "OS optimization (LINUX, WINDOWS, BSD, LINUX_LEGACY, UNKNOWN).",
+			Validators: []validator.String{
+				stringvalidator.OneOf("LINUX", "WINDOWS", "BSD", "LINUX_LEGACY", "UNKNOWN"),
+			},
 		},
 		"keyboard_layout": schema.StringAttribute{
 			Optional:    true,
@@ -92,6 +97,9 @@ var scpServerResourceSchema = schema.Schema{
 			Optional:    true,
 			Computed:    true,
 			Description: "Power state of the server (ON, OFF, SUSPENDED).",
+			Validators: []validator.String{
+				stringvalidator.OneOf("ON", "OFF", "SUSPENDED"),
+			},
 		},
 		"name": schema.StringAttribute{
 			Computed:    true,

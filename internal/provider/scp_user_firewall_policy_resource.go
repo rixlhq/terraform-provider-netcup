@@ -1,6 +1,7 @@
 package provider
 
 import (
+	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
@@ -11,6 +12,9 @@ var scpUserFirewallPolicyRulesAttributes = map[string]schema.Attribute{
 	"action": schema.StringAttribute{
 		Required:    true,
 		Description: "Firewall action. ACCEPT or DROP.",
+		Validators: []validator.String{
+			stringvalidator.OneOf("ACCEPT", "DROP"),
+		},
 	},
 	"description": schema.StringAttribute{
 		Optional:    true,
@@ -23,7 +27,10 @@ var scpUserFirewallPolicyRulesAttributes = map[string]schema.Attribute{
 	"destination_ports": schema.StringAttribute{
 		Optional:    true,
 		Computed:    true,
-		Description: "Destination port or range.",
+		Description: "Destination port, port range (e.g. 1024-65535), or comma-separated list thereof.",
+		Validators: []validator.String{
+			scpPortRangeValidator(),
+		},
 	},
 	"destinations": schema.SetAttribute{
 		ElementType: types.StringType,
@@ -34,6 +41,9 @@ var scpUserFirewallPolicyRulesAttributes = map[string]schema.Attribute{
 	"direction": schema.StringAttribute{
 		Required:    true,
 		Description: "Rule direction. INGRESS or EGRESS.",
+		Validators: []validator.String{
+			stringvalidator.OneOf("INGRESS", "EGRESS"),
+		},
 	},
 	"number_of_effective_rules": schema.Int64Attribute{
 		Optional:    true,
@@ -43,11 +53,17 @@ var scpUserFirewallPolicyRulesAttributes = map[string]schema.Attribute{
 	"protocol": schema.StringAttribute{
 		Required:    true,
 		Description: "Protocol. TCP, UDP, ICMP or ICMPv6.",
+		Validators: []validator.String{
+			stringvalidator.OneOf("TCP", "UDP", "ICMP", "ICMPv6"),
+		},
 	},
 	"source_ports": schema.StringAttribute{
 		Optional:    true,
 		Computed:    true,
-		Description: "Source port or range.",
+		Description: "Source port, port range (e.g. 1024-65535), or comma-separated list thereof.",
+		Validators: []validator.String{
+			scpPortRangeValidator(),
+		},
 	},
 	"sources": schema.SetAttribute{
 		ElementType: types.StringType,
