@@ -154,7 +154,7 @@ func checkResourceWriteTarget(t *testing.T, spec paritySpec, resName string, tar
 		attrs = nested
 		prefix = resName + "." + target.arrayContainer
 	}
-	props, _, required := collectSchemaPropsAndRequired(spec, bodySchema, nil)
+	props, _, required := collectSchemaPropsAndRequired(spec, bodySchema)
 	compareResourceProps(t, spec, prefix, props, required, attrs)
 }
 
@@ -183,7 +183,7 @@ func compareResourceProps(t *testing.T, spec paritySpec, prefix string, props ma
 		if childSchema.isArray() && childSchema.Items != nil {
 			childSchema = resolveSchema(spec, *childSchema.Items)
 		}
-		childProps, _, childReq := collectSchemaPropsAndRequired(spec, childSchema, nil)
+		childProps, _, childReq := collectSchemaPropsAndRequired(spec, childSchema)
 		if len(childProps) > 0 {
 			if nested := resourceNestedAttrsOf(attr); nested != nil {
 				compareResourceProps(t, spec, full, childProps, childReq, nested)

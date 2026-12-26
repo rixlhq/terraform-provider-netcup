@@ -20,7 +20,8 @@ type parityOperation struct {
 	Deprecated  bool              `json:"deprecated"`
 	Parameters  []parityParameter `json:"parameters"`
 	RequestBody struct {
-		Content map[string]struct {
+		Required bool `json:"required"`
+		Content  map[string]struct {
 			Schema paritySchema `json:"schema"`
 		} `json:"content"`
 	} `json:"requestBody"`
@@ -46,10 +47,12 @@ type paritySchema struct {
 	Deprecated bool                    `json:"deprecated"`
 	Required   []string                `json:"required"`
 	Enum       []string                `json:"enum"`
+	Pattern    string                  `json:"pattern"`
 	MaxLength  *int                    `json:"maxLength"`
 	MinLength  *int                    `json:"minLength"`
 	Minimum    *int64                  `json:"minimum"`
 	Maximum    *int64                  `json:"maximum"`
+	MinItems   *int                    `json:"minItems"`
 	Properties map[string]paritySchema `json:"properties"`
 	Items      *paritySchema           `json:"items"`
 	AllOf      []paritySchema          `json:"allOf"`
@@ -180,14 +183,12 @@ func resolveSchema(spec paritySpec, s paritySchema) paritySchema {
 }
 
 func collectSchemaProps(spec paritySpec, s paritySchema) (map[string]paritySchema, map[string]bool) {
-	props, dep, _ := collectSchemaPropsAndRequired(spec, s, nil)
+	props, dep, _ := collectSchemaPropsAndRequired(spec, s)
 	return props, dep
 }
 
-func collectSchemaPropsAndRequired(spec paritySpec, s paritySchema, visiting map[string]bool) (map[string]paritySchema, map[string]bool, map[string]bool) {
-	if visiting == nil {
-		visiting = make(map[string]bool)
-	}
+func collectSchemaPropsAndRequired(spec paritySpec, s paritySchema) (map[string]paritySchema, map[string]bool, map[string]bool) {
+	visiting := make(map[string]bool)
 	props := make(map[string]paritySchema)
 	deprecated := make(map[string]bool)
 	required := make(map[string]bool)
