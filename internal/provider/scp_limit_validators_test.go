@@ -12,6 +12,8 @@ import (
 	"github.com/rixlhq/terraform-provider-netcup/internal/provider/scp/scpserverlogs"
 	"github.com/rixlhq/terraform-provider-netcup/internal/provider/scp/scpservers"
 	"github.com/rixlhq/terraform-provider-netcup/internal/provider/scp/scptasks"
+	"github.com/rixlhq/terraform-provider-netcup/internal/provider/scp/scpuserfailoveripsv4"
+	"github.com/rixlhq/terraform-provider-netcup/internal/provider/scp/scpuserfailoveripsv6"
 	"github.com/rixlhq/terraform-provider-netcup/internal/provider/scp/scpuserfirewallpolicies"
 	"github.com/rixlhq/terraform-provider-netcup/internal/provider/scp/scpuserlogs"
 )
@@ -26,6 +28,8 @@ func TestScpListDataSources_LimitValidator(t *testing.T) {
 		{"scp_servers", scpservers.NewScpServersDataSource()},
 		{"scp_server_logs", scpserverlogs.NewScpServerLogsDataSource()},
 		{"scp_tasks", scptasks.NewScpTasksDataSource()},
+		{"scp_user_failoverips_v4", scpuserfailoveripsv4.NewScpUserFailoveripsV4DataSource()},
+		{"scp_user_failoverips_v6", scpuserfailoveripsv6.NewScpUserFailoveripsV6DataSource()},
 		{"scp_user_firewall_policies", scpuserfirewallpolicies.NewScpUserFirewallPoliciesDataSource()},
 		{"scp_user_logs", scpuserlogs.NewScpUserLogsDataSource()},
 	}

@@ -49,6 +49,23 @@ func (d *ScpUserFailoveripsV4DataSource) Configure(ctx context.Context, req data
 	d.client = pd.SCP
 }
 
+func scpUserFailoveripsV4Query(data ScpUserFailoveripsV4Model) url.Values {
+	query := url.Values{}
+	if !data.Ip.IsNull() && !data.Ip.IsUnknown() {
+		query.Set("ip", data.Ip.ValueString())
+	}
+	if !data.Limit.IsNull() && !data.Limit.IsUnknown() {
+		query.Set("limit", strconv.FormatInt(data.Limit.ValueInt64(), 10))
+	}
+	if !data.Offset.IsNull() && !data.Offset.IsUnknown() {
+		query.Set("offset", strconv.FormatInt(data.Offset.ValueInt64(), 10))
+	}
+	if !data.ServerId.IsNull() && !data.ServerId.IsUnknown() {
+		query.Set("serverId", strconv.FormatInt(data.ServerId.ValueInt64(), 10))
+	}
+	return query
+}
+
 func (d *ScpUserFailoveripsV4DataSource) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {
 	var data ScpUserFailoveripsV4Model
 	resp.Diagnostics.Append(req.Config.Get(ctx, &data)...)
@@ -61,13 +78,7 @@ func (d *ScpUserFailoveripsV4DataSource) Read(ctx context.Context, req datasourc
 		return
 	}
 	path := fmt.Sprintf("/api/v1/users/%s/failoverips/v4", strconv.FormatInt(data.UserId.ValueInt64(), 10))
-	query := url.Values{}
-	if !data.Ip.IsNull() && !data.Ip.IsUnknown() {
-		query.Set("ip", data.Ip.ValueString())
-	}
-	if !data.ServerId.IsNull() && !data.ServerId.IsUnknown() {
-		query.Set("serverId", strconv.FormatInt(data.ServerId.ValueInt64(), 10))
-	}
+	query := scpUserFailoveripsV4Query(data)
 
 	body, err := d.client.Get(ctx, path, query)
 	if err != nil {
