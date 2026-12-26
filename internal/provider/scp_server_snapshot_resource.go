@@ -23,6 +23,7 @@ var scpServerSnapshotDownloadInfosAttributes = map[string]schema.Attribute{
 	},
 	"presigned_url": schema.StringAttribute{
 		Computed:    true,
+		Sensitive:   true,
 		Description: "Presigned URL for downloading the exported snapshot.",
 	},
 	"presigned_url_validity_duration_in_hours": schema.NumberAttribute{
@@ -32,6 +33,7 @@ var scpServerSnapshotDownloadInfosAttributes = map[string]schema.Attribute{
 	"headers": schema.MapAttribute{
 		ElementType: types.ListType{ElemType: types.StringType},
 		Computed:    true,
+		Sensitive:   true,
 		Description: "HTTP headers required to download the snapshot.",
 	},
 }

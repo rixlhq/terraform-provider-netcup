@@ -20,10 +20,12 @@ func ScpServerGpuDriverDataSourceSchema(ctx context.Context) schema.Schema {
 				ElementType: types.ListType{
 					ElemType: types.StringType,
 				},
-				Computed: true,
+				Computed:  true,
+				Sensitive: true,
 			},
 			"presigned_url": schema.StringAttribute{
-				Computed: true,
+				Computed:  true,
+				Sensitive: true,
 			},
 			"presigned_url_validity_duration_in_hours": schema.Int64Attribute{
 				Computed: true,
