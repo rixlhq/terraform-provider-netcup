@@ -40,7 +40,7 @@ output "task_progress_percent" {
 - `finished_at` (String)
 - `message` (String)
 - `name` (String)
-- `on_rollback` (Boolean)
+- `on_rollback` (Boolean, Deprecated)
 - `response_error` (Attributes) (see [below for nested schema](#nestedatt--response_error))
 - `result` (Attributes) (see [below for nested schema](#nestedatt--result))
 - `started_at` (String)

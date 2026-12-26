@@ -53,6 +53,7 @@ resource "netcup_scp_server" "example" {
 - `os_optimization` (String) OS optimization (LINUX, WINDOWS, BSD, LINUX_LEGACY, UNKNOWN).
 - `state` (String) Power state of the server (ON, OFF, SUSPENDED).
 - `uefi` (Boolean) Whether UEFI is enabled.
+- `vsock` (Boolean) Whether the vsock device required for apps should be attached. The server must be powered off when changing this attribute.
 
 ### Read-Only
 
