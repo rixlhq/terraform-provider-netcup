@@ -5,8 +5,10 @@ package scpuserfailoveripsv4
 import (
 	"context"
 	"fmt"
+	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
@@ -22,6 +24,20 @@ func ScpUserFailoveripsV4DataSourceSchema(ctx context.Context) schema.Schema {
 			"ip": schema.StringAttribute{
 				Optional: true,
 				Computed: true,
+			},
+			"limit": schema.Int64Attribute{
+				Optional: true,
+				Computed: true,
+				Validators: []validator.Int64{
+					int64validator.Between(1, 200),
+				},
+			},
+			"offset": schema.Int64Attribute{
+				Optional: true,
+				Computed: true,
+				Validators: []validator.Int64{
+					int64validator.Between(0, 2147483647),
+				},
 			},
 			"scp_user_failoverips_v4": schema.SetNestedAttribute{
 				NestedObject: schema.NestedAttributeObject{
@@ -122,6 +138,8 @@ func ScpUserFailoveripsV4DataSourceSchema(ctx context.Context) schema.Schema {
 
 type ScpUserFailoveripsV4Model struct {
 	Ip                   types.String `tfsdk:"ip"`
+	Limit                types.Int64  `tfsdk:"limit"`
+	Offset               types.Int64  `tfsdk:"offset"`
 	ScpUserFailoveripsV4 types.Set    `tfsdk:"scp_user_failoverips_v4"`
 	ServerId             types.Int64  `tfsdk:"server_id"`
 	UserId               types.Int64  `tfsdk:"user_id"`
