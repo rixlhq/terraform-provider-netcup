@@ -1,5 +1,24 @@
 # Changelog
 
+## [2.4.0](https://github.com/rixlhq/terraform-provider-netcup/compare/v2.3.0...v2.4.0) (2026-12-26)
+
+
+### Features
+
+* **scp:** add limit and offset pagination to failoverips data sources ([0597401](https://github.com/rixlhq/terraform-provider-netcup/commit/0597401284ccf00c06ed214939f885750467a981))
+* **scp:** add type attribute to user images and isos data sources ([3c513ea](https://github.com/rixlhq/terraform-provider-netcup/commit/3c513ea6afe15456df4fa17542abb3aa5b794f5a))
+* **scp:** add user image and ISO upload/delete resources ([1160af6](https://github.com/rixlhq/terraform-provider-netcup/commit/1160af68018d5c7c0efa6922940dd841bf7c8503))
+* **scp:** complete v2.x SCP features, sensitive URLs, and rDNS validation ([25f97c9](https://github.com/rixlhq/terraform-provider-netcup/commit/25f97c9053f2b966113091f9273f2f80b2459783))
+* **server:** add write-only root_password_wo and version trigger ([3ee8196](https://github.com/rixlhq/terraform-provider-netcup/commit/3ee8196b197f644a24f16a60dab0b5692a829191))
+* **user:** deprecate secure_mode on user resource and data source ([659a60a](https://github.com/rixlhq/terraform-provider-netcup/commit/659a60acdd774a016a48485c5dff8b322e0d22cd))
+
+
+### Bug Fixes
+
+* **scp:** add missing enum, range, and port validators ([be5e5c2](https://github.com/rixlhq/terraform-provider-netcup/commit/be5e5c263ac9eb0cb38335cf8891f0d2952b2f01))
+* **scp:** mark S3DownloadInfos credentials sensitive ([a0e8e3b](https://github.com/rixlhq/terraform-provider-netcup/commit/a0e8e3bdd99d17bd525a741ca4c0807fcd90244b))
+* **scp:** validate IPv4/IPv6 addresses and rDNS hostnames ([7386377](https://github.com/rixlhq/terraform-provider-netcup/commit/738637766c1b63fe7568c297f2ecde36dd20ada2))
+
 ## [2.3.0](https://github.com/rixlhq/terraform-provider-netcup/compare/v2.2.0...v2.3.0) (2026-12-26)
 
 
