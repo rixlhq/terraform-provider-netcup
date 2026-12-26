@@ -1,0 +1,128 @@
+name: OpenAPI Drift Check
+
+on:
+  schedule:
+    # Run nightly at 02:17 UTC (03:17 CET / 04:17 CEST, off the top of the hour).
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: openapi-drift-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  drift-check:
+    name: Check SCP OpenAPI Drift
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: 'go.mod'
+
+      - name: Compare live OpenAPI spec against baseline
+        id: drift
+        env:
+          REPORT_PATH: ${{ runner.temp }}/openapi-drift-report.md
+        run: go run ./tools/openapidrift --write-outputs --report "$REPORT_PATH"
+
+      - name: Write job summary
+        env:
+          REPORT_PATH: ${{ runner.temp }}/openapi-drift-report.md
+        run: cat "$REPORT_PATH" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Sync drift issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          REPORT_PATH: ${{ runner.temp }}/openapi-drift-report.md
+          DRIFT: ${{ steps.drift.outputs.drift }}
+          LIVE_VERSION: ${{ steps.drift.outputs.live_version }}
+          FINGERPRINT: ${{ steps.drift.outputs.fingerprint }}
+          ISSUE_LABEL: api-drift
+          ISSUE_MARKER: '<!-- openapi-drift-report -->'
+        run: |
+          set -euo pipefail
+
+          existing_json="$(
+            gh issue list \
+              --state open \
+              --label "$ISSUE_LABEL" \
+              --limit 100 \
+              --json number,title,body,url \
+              | jq -c --arg marker "$ISSUE_MARKER" 'first(.[] | select((.body // "") | contains($marker))) // empty'
+          )"
+
+          existing_issue=""
+          prev_title=""
+          prev_fp=""
+          issue_url=""
+          if [[ -n "$existing_json" ]]; then
+            existing_issue="$(jq -r '.number' <<<"$existing_json")"
+            prev_title="$(jq -r '.title' <<<"$existing_json")"
+            prev_fp="$(jq -r '.body // ""' <<<"$existing_json" | sed -n 's/.*<!-- openapi-drift-fingerprint:\([0-9a-fA-F]*\) -->.*/\1/p' | head -n 1)"
+            issue_url="$(jq -r '.url' <<<"$existing_json")"
+          fi
+
+          if [[ "$DRIFT" != "true" ]]; then
+            if [[ -n "$existing_issue" ]]; then
+              gh issue comment "$existing_issue" \
+                --body "No OpenAPI drift detected against \`main\` (live version \`${LIVE_VERSION}\`). Closing this issue automatically."
+              gh issue close "$existing_issue" --reason completed
+              echo "Closed resolved drift issue #${existing_issue}: ${issue_url}"
+              printf '\nClosed resolved drift issue: %s\n' "$issue_url" >> "$GITHUB_STEP_SUMMARY"
+            fi
+            exit 0
+          fi
+
+          gh label create "$ISSUE_LABEL" \
+            --description "Detected drift in the live Netcup SCP OpenAPI specification" \
+            --color "d93f0b" \
+            --force
+
+          title="SCP OpenAPI drift detected"
+          if [[ -n "$LIVE_VERSION" && "$LIVE_VERSION" != "unknown" ]]; then
+            title="SCP OpenAPI drift detected (${LIVE_VERSION})"
+          fi
+
+          if [[ -z "$existing_issue" ]]; then
+            issue_url="$(
+              gh issue create \
+                --title "$title" \
+                --label "$ISSUE_LABEL" \
+                --body-file "$REPORT_PATH"
+            )"
+            echo "Created drift issue: ${issue_url}"
+            printf '\nCreated drift issue: %s\n' "$issue_url" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          if [[ "$prev_fp" == "$FINGERPRINT" && "$prev_title" == "$title" ]]; then
+            echo "Open drift issue #${existing_issue} is already up to date (${issue_url})."
+            printf '\nDrift issue already up to date: %s\n' "$issue_url" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          gh issue edit "$existing_issue" \
+            --title "$title" \
+            --body-file "$REPORT_PATH"
+
+          if [[ "$prev_fp" != "$FINGERPRINT" ]]; then
+            gh issue comment "$existing_issue" \
+              --body "OpenAPI specification changed again (live version \`${LIVE_VERSION}\`, fingerprint \`${FINGERPRINT}\`). The issue description above has been updated with the latest cumulative diff against \`main\`."
+            echo "Updated drift issue #${existing_issue} with new diff and comment: ${issue_url}"
+            printf '\nUpdated drift issue with new diff: %s\n' "$issue_url" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Refreshed drift issue #${existing_issue} live version: ${issue_url}"
+            printf '\nRefreshed drift issue live version: %s\n' "$issue_url" >> "$GITHUB_STEP_SUMMARY"
+          fi
