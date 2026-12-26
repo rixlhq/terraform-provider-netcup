@@ -83,7 +83,7 @@ func (r *ScpServerResource) Create(ctx context.Context, req resource.CreateReque
 	}
 
 	if r.client == nil {
-		resp.Diagnostics.AddError("Missing SCP Client", "Configure the provider with scp_access_token to use this resource.")
+		resp.Diagnostics.AddError("Missing SCP Client", "Configure the provider with scp_access_token or scp_refresh_token to use this resource.")
 		return
 	}
 
@@ -123,6 +123,10 @@ func (r *ScpServerResource) Read(ctx context.Context, req resource.ReadRequest, 
 
 	tfVal, err := r.readServer(ctx, state.ServerId.ValueInt64())
 	if err != nil {
+		if scpclient.IsNotFound(err) {
+			resp.State.RemoveResource(ctx)
+			return
+		}
 		resp.Diagnostics.AddError("Read Error", err.Error())
 		return
 	}
