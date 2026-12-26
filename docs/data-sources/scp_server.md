@@ -42,6 +42,7 @@ output "server_ipv4" {
 - `architecture` (String)
 - `disabled` (Boolean)
 - `disks_available_space_in_mi_b` (Number)
+- `export_count` (Number)
 - `gpu_driver_available` (Boolean)
 - `hostname` (String)
 - `id` (Number) The ID of this resource.
@@ -54,7 +55,7 @@ output "server_ipv4" {
 - `server_live_info` (Attributes) (see [below for nested schema](#nestedatt--server_live_info))
 - `site` (Attributes) (see [below for nested schema](#nestedatt--site))
 - `snapshot_allowed` (Boolean)
-- `snapshot_count` (Number)
+- `snapshot_count` (Number, Deprecated)
 - `template` (Attributes) (see [below for nested schema](#nestedatt--template))
 
 <a id="nestedatt--ipv4addresses"></a>
@@ -86,6 +87,7 @@ Read-Only:
 Read-Only:
 
 - `autostart` (Boolean)
+- `backup_time` (String) Daily backup start time as local time with UTC offset (HH:mm:ss+HH:mm). Default: 00:00:00+00:00.
 - `bootorder` (List of String)
 - `cloudinit_attached` (Boolean)
 - `config_changed` (Boolean)
@@ -107,6 +109,7 @@ Read-Only:
 - `template` (String)
 - `uefi` (Boolean)
 - `uptime_in_seconds` (Number)
+- `vsock` (Boolean)
 
 <a id="nestedatt--server_live_info--disks"></a>
 ### Nested Schema for `server_live_info.disks`

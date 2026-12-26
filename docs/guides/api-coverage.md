@@ -59,8 +59,8 @@ Asynchronous operations returning HTTP `202 Accepted` with a task payload are au
 | Endpoint | Method | Provider Object | Type | Notes |
 | :--- | :--- | :--- | :--- | :--- |
 | `/api/v1/servers` | `GET` | [`netcup_scp_servers`](../data-sources/scp_servers.md) | Data source | Supports `firewall_policy_id`, `ip`, `limit`, `name`, `offset`, `q`, `sort` query parameters. |
-| `/api/v1/servers/{serverId}` | `GET` | [`netcup_scp_server`](../data-sources/scp_server.md) | Data source | Supports `load_server_live_info`. |
-| `/api/v1/servers/{serverId}` | `GET`, `PATCH` | [`netcup_scp_server`](../resources/scp_server.md) | Resource | Read and in-place patch updates for server configuration. |
+| `/api/v1/servers/{serverId}` | `GET` | [`netcup_scp_server`](../data-sources/scp_server.md) | Data source | Supports `load_server_live_info`. Exposes `export_count`, `server_live_info.backup_time`, `server_live_info.vsock`, and deprecated `snapshot_count`. |
+| `/api/v1/servers/{serverId}` | `GET`, `PATCH` | [`netcup_scp_server`](../resources/scp_server.md) | Resource | Read and in-place patch updates for server configuration (including `vsock`, which is patched while powered off). |
 | `/api/v1/servers/{serverId}/logs` | `GET` | [`netcup_scp_server_logs`](../data-sources/scp_server_logs.md) | Data source | Server event logs. |
 | `/api/v1/servers/{serverId}/metrics/cpu` | `GET` | [`netcup_scp_server_metrics`](../data-sources/scp_server_metrics.md) | Data source | Set `metric = "cpu"`. |
 | `/api/v1/servers/{serverId}/metrics/disk` | `GET` | [`netcup_scp_server_metrics`](../data-sources/scp_server_metrics.md) | Data source | Set `metric = "disk"`. |
@@ -123,20 +123,30 @@ Asynchronous operations returning HTTP `202 Accepted` with a task payload are au
 | `/api/v1/users/{userId}/ssh-keys` | `GET`, `POST` | [`netcup_scp_user_ssh_key`](../resources/scp_user_ssh_key.md) | Resource create / read | Reads back from list endpoint. |
 | `/api/v1/users/{userId}/ssh-keys/{id}` | `DELETE` | [`netcup_scp_user_ssh_key`](../resources/scp_user_ssh_key.md) | Resource delete | SSH keys are immutable; changes force replacement. |
 | `/api/v1/users/{userId}/images` | `GET` | [`netcup_scp_user_images`](../data-sources/scp_user_images.md) | Data source | List custom user disk images. |
-| `/api/v1/users/{userId}/images/{key}` | `GET` | [`netcup_scp_user_image`](../data-sources/scp_user_image.md) | Data source | Inspect a custom user disk image. |
-| `/api/v1/users/{userId}/images/{key}/{uploadId}/parts/{partNumber}` | `GET` | [`netcup_scp_user_image_part`](../data-sources/scp_user_image_part.md) | Data source | Inspect a multipart image upload part. |
+| `/api/v1/users/{userId}/images/{key}` | `GET` | [`netcup_scp_user_image`](../data-sources/scp_user_image.md) | Data source | Inspect a custom user disk image (`POST` prepare upload and `DELETE` are not covered). |
+| `/api/v1/users/{userId}/images/{key}/{uploadId}/parts/{partNumber}` | `GET` | [`netcup_scp_user_image_part`](../data-sources/scp_user_image_part.md) | Data source | Inspect a multipart image upload part (`PUT /api/v1/users/{userId}/images/{key}/{uploadId}` complete upload is not covered). |
 | `/api/v1/users/{userId}/isos` | `GET` | [`netcup_scp_user_isos`](../data-sources/scp_user_isos.md) | Data source | List custom user ISO files. |
-| `/api/v1/users/{userId}/isos/{key}` | `GET` | [`netcup_scp_user_iso`](../data-sources/scp_user_iso.md) | Data source | Inspect a custom user ISO file. |
-| `/api/v1/users/{userId}/isos/{key}/{uploadId}/parts/{partNumber}` | `GET` | [`netcup_scp_user_iso_part`](../data-sources/scp_user_iso_part.md) | Data source | Inspect a multipart ISO upload part. |
+| `/api/v1/users/{userId}/isos/{key}` | `GET` | [`netcup_scp_user_iso`](../data-sources/scp_user_iso.md) | Data source | Inspect a custom user ISO file (`POST` prepare upload and `DELETE` are not covered). |
+| `/api/v1/users/{userId}/isos/{key}/{uploadId}/parts/{partNumber}` | `GET` | [`netcup_scp_user_iso_part`](../data-sources/scp_user_iso_part.md) | Data source | Inspect a multipart ISO upload part (`PUT /api/v1/users/{userId}/isos/{key}/{uploadId}` complete upload is not covered). |
 
 ### Tasks & Maintenance
 
 | Endpoint | Method | Provider Object | Type | Notes |
 | :--- | :--- | :--- | :--- | :--- |
-| `/api/v1/tasks` | `GET` | [`netcup_scp_tasks`](../data-sources/scp_tasks.md) | Data source | List background tasks. |
-| `/api/v1/tasks/{uuid}` | `GET` | [`netcup_scp_task`](../data-sources/scp_task.md) | Data source | Inspect a background task (also used internally to poll HTTP `202` operations). |
+| `/api/v1/tasks` | `GET` | [`netcup_scp_tasks`](../data-sources/scp_tasks.md) | Data source | List background tasks (`on_rollback` is deprecated; check `state` for `ROLLBACK`). |
+| `/api/v1/tasks/{uuid}` | `GET` | [`netcup_scp_task`](../data-sources/scp_task.md) | Data source | Inspect a background task (also used internally to poll HTTP `202` operations). `on_rollback` is deprecated; check `state` for `ROLLBACK`. |
 | `/api/v1/tasks/{uuid}:cancel` | `PUT` | [`netcup_scp_task_action`](../resources/scp_task_action.md) | Resource action | Action name: `cancel`. |
 | `/api/v1/maintenance` | `GET` | [`netcup_scp_maintenance`](../data-sources/scp_maintenance.md) | Data source | **Deprecated** — see deprecation notice below. |
+
+### Uncovered Utility & Upload Endpoints
+
+| Endpoint | Method | Notes |
+| :--- | :--- | :--- |
+| `/api/v1/encryption-keys` | `GET` | Unused utility endpoint returning JWKS public keys for encrypting sensitive request fields as compact JWEs. |
+| `/api/v1/users/{userId}/images/{key}` | `POST`, `DELETE` | Prepare custom image upload / delete custom image (read-only data source only). |
+| `/api/v1/users/{userId}/images/{key}/{uploadId}` | `PUT` | Complete multipart custom image upload. |
+| `/api/v1/users/{userId}/isos/{key}` | `POST`, `DELETE` | Prepare custom ISO upload / delete custom ISO (read-only data source only). |
+| `/api/v1/users/{userId}/isos/{key}/{uploadId}` | `PUT` | Complete multipart custom ISO upload. |
 
 ---
 
@@ -185,6 +195,11 @@ All actions supported by [`netcup_scp_task_action`](../resources/scp_task_action
 > [!WARNING]
 > **`GET /api/v1/maintenance` (`netcup_scp_maintenance`)**
 > Netcup has deprecated `GET /api/v1/maintenance` and is removing the underlying SCP endpoint by **31.12.2026**. The `netcup_scp_maintenance` data source will be removed in a future major version of this provider.
+
+> [!NOTE]
+> **Deprecated Attributes**
+> - `netcup_scp_server` data source `snapshot_count` — replaced by `export_count` and scheduled for removal by **31.12.2026**.
+> - `netcup_scp_task` and `netcup_scp_tasks` data sources `on_rollback` — removed from the SCP `TaskInfo` and `TaskInfoMinimal` schemas; check `state` for `ROLLBACK` instead.
 
 ---
 

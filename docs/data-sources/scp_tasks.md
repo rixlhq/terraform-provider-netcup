@@ -52,7 +52,7 @@ Read-Only:
 - `finished_at` (String)
 - `message` (String)
 - `name` (String)
-- `on_rollback` (Boolean)
+- `on_rollback` (Boolean, Deprecated)
 - `started_at` (String)
 - `state` (String)
 - `task_progress` (Attributes) (see [below for nested schema](#nestedatt--scp_tasks--task_progress))
