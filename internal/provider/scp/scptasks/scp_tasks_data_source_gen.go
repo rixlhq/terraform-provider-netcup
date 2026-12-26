@@ -83,7 +83,8 @@ func ScpTasksDataSourceSchema(ctx context.Context) schema.Schema {
 							Computed: true,
 						},
 						"on_rollback": schema.BoolAttribute{
-							Computed: true,
+							Computed:           true,
+							DeprecationMessage: "Removed from the SCP TaskInfoMinimal schema; check the state attribute for \"ROLLBACK\" instead.",
 						},
 						"started_at": schema.StringAttribute{
 							Computed: true,
