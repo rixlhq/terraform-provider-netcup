@@ -16,9 +16,14 @@ type paritySpec struct {
 }
 
 type parityOperation struct {
-	Deprecated bool              `json:"deprecated"`
-	Parameters []parityParameter `json:"parameters"`
-	Responses  map[string]struct {
+	Deprecated  bool              `json:"deprecated"`
+	Parameters  []parityParameter `json:"parameters"`
+	RequestBody struct {
+		Content map[string]struct {
+			Schema paritySchema `json:"schema"`
+		} `json:"content"`
+	} `json:"requestBody"`
+	Responses map[string]struct {
 		Content map[string]struct {
 			Schema paritySchema `json:"schema"`
 		} `json:"content"`
@@ -26,15 +31,23 @@ type parityOperation struct {
 }
 
 type parityParameter struct {
-	Name       string `json:"name"`
-	In         string `json:"in"`
-	Deprecated bool   `json:"deprecated"`
+	Name       string       `json:"name"`
+	In         string       `json:"in"`
+	Deprecated bool         `json:"deprecated"`
+	Schema     paritySchema `json:"schema"`
 }
 
 type paritySchema struct {
 	Ref        string                  `json:"$ref"`
 	Type       json.RawMessage         `json:"type"`
 	Deprecated bool                    `json:"deprecated"`
+	Required   []string                `json:"required"`
+	Enum       []string                `json:"enum"`
+	MaxLength  *int                    `json:"maxLength"`
+	MinLength  *int                    `json:"minLength"`
+	Minimum    *int64                  `json:"minimum"`
+	Maximum    *int64                  `json:"maximum"`
+	MinItems   *int                    `json:"minItems"`
 	Properties map[string]paritySchema `json:"properties"`
 	Items      *paritySchema           `json:"items"`
 	AllOf      []paritySchema          `json:"allOf"`
@@ -114,10 +127,8 @@ func resolveSchema(spec paritySpec, s paritySchema) paritySchema {
 	return s
 }
 
-func collectSchemaProps(spec paritySpec, s paritySchema, visiting map[string]bool) (map[string]paritySchema, map[string]bool) {
-	if visiting == nil {
-		visiting = make(map[string]bool)
-	}
+func collectSchemaProps(spec paritySpec, s paritySchema) (map[string]paritySchema, map[string]bool) {
+	visiting := make(map[string]bool)
 	props := make(map[string]paritySchema)
 	deprecated := make(map[string]bool)
 	mergeSchema(spec, s, props, deprecated, visiting)

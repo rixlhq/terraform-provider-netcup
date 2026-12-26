@@ -12,7 +12,14 @@ import (
 	"github.com/rixlhq/terraform-provider-netcup/internal/provider"
 )
 
-const testProviderType = "netcup"
+const (
+	testProviderType       = "netcup"
+	parityResServer        = "netcup_scp_server"
+	parityResUser          = "netcup_scp_user"
+	parityResFirewallPol   = "netcup_scp_user_firewall_policy"
+	parityMethodDelete     = "DELETE"
+	parityFieldDescription = "description"
+)
 
 var (
 	pathParamRe = regexp.MustCompile(`\{([^}]+)\}`)
@@ -20,7 +27,7 @@ var (
 	scpDataSourcePaths = map[string]string{
 		"netcup_scp_rdns_ipv4":                     "/api/v1/rdns/ipv4/{ip}",
 		"netcup_scp_rdns_ipv6":                     "/api/v1/rdns/ipv6/{ip}",
-		"netcup_scp_server":                        "/api/v1/servers/{serverId}",
+		parityResServer:                            "/api/v1/servers/{serverId}",
 		"netcup_scp_server_disk":                   "/api/v1/servers/{serverId}/disks/{diskName}",
 		"netcup_scp_server_disks":                  "/api/v1/servers/{serverId}/disks",
 		"netcup_scp_server_disk_supported_drivers": "/api/v1/servers/{serverId}/disks/supported-drivers",
@@ -39,11 +46,11 @@ var (
 		"netcup_scp_server_snapshots":              "/api/v1/servers/{serverId}/snapshots",
 		"netcup_scp_task":                          "/api/v1/tasks/{uuid}",
 		"netcup_scp_tasks":                         "/api/v1/tasks",
-		"netcup_scp_user":                          "/api/v1/users/{userId}",
+		parityResUser:                              "/api/v1/users/{userId}",
 		"netcup_scp_user_failoverips_v4":           "/api/v1/users/{userId}/failoverips/v4",
 		"netcup_scp_user_failoverips_v6":           "/api/v1/users/{userId}/failoverips/v6",
 		"netcup_scp_user_firewall_policies":        "/api/v1/users/{userId}/firewall-policies",
-		"netcup_scp_user_firewall_policy":          "/api/v1/users/{userId}/firewall-policies/{id}",
+		parityResFirewallPol:                       "/api/v1/users/{userId}/firewall-policies/{id}",
 		"netcup_scp_user_image":                    "/api/v1/users/{userId}/images/{key}",
 		"netcup_scp_user_image_part":               "/api/v1/users/{userId}/images/{key}/{uploadId}/parts/{partNumber}",
 		"netcup_scp_user_images":                   "/api/v1/users/{userId}/images",

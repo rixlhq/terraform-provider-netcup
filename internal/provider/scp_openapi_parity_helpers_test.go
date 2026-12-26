@@ -22,7 +22,7 @@ func checkDataSourceParity(t *testing.T, ctx context.Context, dsName, path strin
 	if isArray {
 		checkArrayDataSource(t, dsName, spec, paramAttrs, depParams, respSchema, schema)
 	} else {
-		expected, depFields := collectSchemaProps(spec, respSchema, nil)
+		expected, depFields := collectSchemaProps(spec, respSchema)
 		for k := range paramAttrs {
 			expected[k] = paritySchema{}
 		}
@@ -61,7 +61,7 @@ func checkArrayDataSource(t *testing.T, dsName string, spec paritySpec, paramAtt
 	if !ok {
 		return
 	}
-	itemProps, itemDep := collectSchemaProps(spec, itemSchema, nil)
+	itemProps, itemDep := collectSchemaProps(spec, itemSchema)
 	if len(itemProps) == 0 {
 		return
 	}
@@ -92,7 +92,7 @@ func compareObjectAttrs(t *testing.T, prefix string, spec paritySpec, expected m
 		if childSchema.hasType("array") && childSchema.Items != nil {
 			childSchema = resolveSchema(spec, *childSchema.Items)
 		}
-		childProps, childDep := collectSchemaProps(spec, childSchema, nil)
+		childProps, childDep := collectSchemaProps(spec, childSchema)
 		if len(childProps) > 0 {
 			if nested := nestedAttrsOf(attr); nested != nil {
 				compareObjectAttrs(t, full, spec, childProps, childDep, nested)
