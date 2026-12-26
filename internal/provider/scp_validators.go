@@ -19,8 +19,8 @@ var (
 	scpSnapshotNameRe = regexp.MustCompile(`^[^/\\\x00-\x1F\x7F]+$`)
 )
 
-func scpMaxLenValidator(n int) validator.String {
-	return stringvalidator.UTF8LengthAtMost(n)
+func scpMaxLenValidator() validator.String {
+	return stringvalidator.UTF8LengthAtMost(scpMaxStringLen)
 }
 
 func scpNonBlankValidators(maxLen int) []validator.String {
