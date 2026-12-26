@@ -23,7 +23,8 @@ func ScpUserIsoPartDataSourceSchema(ctx context.Context) schema.Schema {
 				Required: true,
 			},
 			"url": schema.StringAttribute{
-				Computed: true,
+				Computed:  true,
+				Sensitive: true,
 			},
 			"user_id": schema.Int64Attribute{
 				Required: true,

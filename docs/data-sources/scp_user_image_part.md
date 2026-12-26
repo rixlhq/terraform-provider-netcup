@@ -39,4 +39,4 @@ output "image_part_upload_url" {
 
 ### Read-Only
 
-- `url` (String)
+- `url` (String, Sensitive)

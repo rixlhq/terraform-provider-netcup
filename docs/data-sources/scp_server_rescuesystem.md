@@ -38,4 +38,4 @@ output "rescue_system_password" {
 ### Read-Only
 
 - `active` (Boolean)
-- `password` (String)
+- `password` (String, Sensitive)

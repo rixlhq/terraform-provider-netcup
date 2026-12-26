@@ -17,7 +17,8 @@ func ScpServerRescuesystemDataSourceSchema(ctx context.Context) schema.Schema {
 				Computed: true,
 			},
 			"password": schema.StringAttribute{
-				Computed: true,
+				Computed:  true,
+				Sensitive: true,
 			},
 			"server_id": schema.Int64Attribute{
 				Required: true,
