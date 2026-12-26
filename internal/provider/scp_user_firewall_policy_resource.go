@@ -3,6 +3,7 @@ package provider
 import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
@@ -15,6 +16,9 @@ var scpUserFirewallPolicyRulesAttributes = map[string]schema.Attribute{
 		Optional:    true,
 		Computed:    true,
 		Description: "Rule description.",
+		Validators: []validator.String{
+			scpMaxLenValidator(scpMaxStringLen),
+		},
 	},
 	"destination_ports": schema.StringAttribute{
 		Optional:    true,
@@ -60,6 +64,9 @@ var scpUserFirewallPolicySchema = schema.Schema{
 			Optional:    true,
 			Computed:    true,
 			Description: "Policy description.",
+			Validators: []validator.String{
+				scpMaxLenValidator(scpMaxStringLen),
+			},
 		},
 		"id": schema.Int64Attribute{
 			Computed:    true,
@@ -68,6 +75,7 @@ var scpUserFirewallPolicySchema = schema.Schema{
 		"name": schema.StringAttribute{
 			Required:    true,
 			Description: "Policy name.",
+			Validators:  scpNonBlankValidators(scpMaxStringLen),
 		},
 		"rules": schema.ListNestedAttribute{
 			Optional: true,

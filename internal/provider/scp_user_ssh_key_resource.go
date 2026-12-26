@@ -52,6 +52,7 @@ func userSshKeyResourceSchema() schema.Schema {
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.RequiresReplace(),
 				},
+				Validators: scpNonBlankValidators(scpMaxStringLen),
 			},
 			"key": schema.StringAttribute{
 				MarkdownDescription: "The public SSH key.",
@@ -60,6 +61,7 @@ func userSshKeyResourceSchema() schema.Schema {
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.RequiresReplace(),
 				},
+				Validators: scpNonBlankValidators(scpMaxSSHKeyLen),
 			},
 			"created_at": schema.StringAttribute{
 				MarkdownDescription: "Creation timestamp of the SSH key.",
