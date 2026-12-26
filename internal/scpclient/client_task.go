@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/url"
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-log/tflog"
@@ -87,7 +88,7 @@ func parseTaskInfo(body []byte) (taskInfo, bool) {
 }
 
 func (c *Client) pollTask(ctx context.Context, uuid string) (taskInfo, error) {
-	body, err := c.Get(ctx, "/api/v1/tasks/"+uuid, nil)
+	body, err := c.Get(ctx, "/api/v1/tasks/"+url.PathEscape(uuid), nil)
 	if err != nil {
 		return taskInfo{}, fmt.Errorf("poll task %s: %w", uuid, err)
 	}

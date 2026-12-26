@@ -6,38 +6,47 @@ import (
 	"math"
 	"net/http"
 	"net/url"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 )
 
 const (
-	logKeyMethod  = "method"
-	logKeyPath    = "path"
-	logKeyStatus  = "status"
-	logKeyError   = "error"
-	logKeyAttempt = "attempt"
+	logKeyMethod     = "method"
+	logKeyPath       = "path"
+	logKeyStatus     = "status"
+	logKeyError      = "error"
+	logKeyAttempt    = "attempt"
+	maxRetryAfterSec = 60
 )
 
 func (c *Client) doWithRetry(ctx context.Context, method, path string, query url.Values, body []byte) ([]byte, error) {
 	backoff := initialBackoff
+	var nextWait time.Duration
 	var lastErr error
 
 	for attempt := range maxRetries {
 		if attempt > 0 {
+			wait := nextWait
+			if wait <= 0 {
+				wait = backoff
+				backoff = nextBackoff(backoff)
+			}
+			nextWait = 0
 			tflog.Debug(ctx, "retrying SCP request", map[string]any{
 				logKeyMethod:  method,
 				logKeyPath:    path,
 				logKeyAttempt: attempt,
 			})
-			if err := backoffWait(ctx, backoff); err != nil {
+			if err := backoffWait(ctx, wait); err != nil {
 				return nil, err
 			}
-			backoff = nextBackoff(backoff)
 		}
 
 		accessToken := c.currentAccessToken()
-		bodyBytes, status, err := c.do(ctx, method, path, query, body, accessToken)
+		bodyBytes, headers, status, err := c.do(ctx, method, path, query, body, accessToken)
 		if err != nil {
 			if ctx.Err() != nil {
 				return nil, ctx.Err()
@@ -55,17 +64,18 @@ func (c *Client) doWithRetry(ctx context.Context, method, path string, query url
 			continue
 		}
 
-		res, retry, err := c.handleResult(ctx, method, path, bodyBytes, status, accessToken)
+		res, retry, retryAfter, err := c.handleResult(ctx, method, path, bodyBytes, headers, status, accessToken)
 		if !retry {
 			return res, err
 		}
+		nextWait = retryAfter
 		lastErr = err
 	}
 
 	return nil, fmt.Errorf("scp request %s %s failed after %d attempts: %w", method, path, maxRetries, lastErr)
 }
 
-func (c *Client) handleResult(ctx context.Context, method, path string, body []byte, status int, accessToken string) ([]byte, bool, error) {
+func (c *Client) handleResult(ctx context.Context, method, path string, body []byte, headers http.Header, status int, accessToken string) ([]byte, bool, time.Duration, error) {
 	switch {
 	case status == http.StatusAccepted:
 		tflog.Debug(ctx, "SCP request returned 202, waiting for task", map[string]any{
@@ -74,36 +84,58 @@ func (c *Client) handleResult(ctx context.Context, method, path string, body []b
 		})
 		taskResult, err := c.waitForTask(ctx, body)
 		if err != nil {
-			return nil, false, err
+			return nil, false, 0, err
 		}
 		// Some endpoints return the created object in the task result.
 		// Return it when present so callers can derive a stable id.
 		if taskResult != nil {
-			return taskResult, false, nil
+			return taskResult, false, 0, nil
 		}
 		// Otherwise callers perform a read-back.
-		return nil, false, nil
+		return nil, false, 0, nil
 	case status == http.StatusUnauthorized:
 		retry, err := c.refresh(ctx, accessToken)
 		if err != nil {
-			return nil, false, fmt.Errorf("token refresh failed: %w", err)
+			return nil, false, 0, fmt.Errorf("token refresh failed: %w", err)
 		}
-		return nil, retry, &APIError{StatusCode: status, Body: string(body)}
-	case status >= 500:
+		return nil, retry, 0, &APIError{StatusCode: status, Body: string(body)}
+	case status == http.StatusTooManyRequests || status >= 500:
 		if !retrySafe(method) {
-			return nil, false, &APIError{StatusCode: status, Body: string(body)}
+			return nil, false, 0, &APIError{StatusCode: status, Body: string(body)}
 		}
-		tflog.Warn(ctx, "SCP request returned server error, will retry", map[string]any{
+		tflog.Warn(ctx, "SCP request returned retryable status, will retry", map[string]any{
 			logKeyMethod: method,
 			logKeyPath:   path,
 			logKeyStatus: status,
 		})
-		return nil, true, &APIError{StatusCode: status, Body: string(body)}
-	case status >= 400:
-		return nil, false, &APIError{StatusCode: status, Body: string(body)}
+		var wait time.Duration
+		if status == http.StatusTooManyRequests {
+			wait = parseRetryAfter(headers)
+		}
+		return nil, true, wait, &APIError{StatusCode: status, Body: string(body)}
+	case status >= 300:
+		return nil, false, 0, &APIError{StatusCode: status, Body: string(body)}
 	default:
-		return body, false, nil
+		return body, false, 0, nil
 	}
+}
+
+func parseRetryAfter(headers http.Header) time.Duration {
+	if headers == nil {
+		return 0
+	}
+	raw := strings.TrimSpace(headers.Get("Retry-After"))
+	if raw == "" {
+		return 0
+	}
+	secs, err := strconv.Atoi(raw)
+	if err != nil || secs <= 0 {
+		return 0
+	}
+	if secs > maxRetryAfterSec {
+		secs = maxRetryAfterSec
+	}
+	return time.Duration(secs) * time.Second
 }
 
 func backoffWait(ctx context.Context, d time.Duration) error {
