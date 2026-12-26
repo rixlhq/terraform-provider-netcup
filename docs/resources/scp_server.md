@@ -31,6 +31,11 @@ resource "netcup_scp_server" "example" {
     socket_count           = 1
     cores_per_socket_count = 2
   }
+
+  # Optional: write-only root password (requires Terraform / OpenTofu >= 1.11).
+  # Never stored in Terraform state; increment root_password_wo_version to rotate.
+  # root_password_wo         = var.root_password
+  # root_password_wo_version = 1
 }
 ```
 
@@ -43,6 +48,8 @@ resource "netcup_scp_server" "example" {
 
 ### Optional
 
+> **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
+
 - `autostart` (Boolean) Whether the server should start automatically.
 - `backup_time` (String) Daily backup start time as local time with UTC offset (HH:mm:ss+HH:mm, e.g. 01:30:00+02:00). Negative offsets are not supported.
 - `bootorder` (List of String) Boot order as a list of values such as HDD, CDROM, NETWORK.
@@ -51,6 +58,8 @@ resource "netcup_scp_server" "example" {
 - `keyboard_layout` (String) Keyboard layout used by the virtual console.
 - `nickname` (String) User-defined nickname for the server.
 - `os_optimization` (String) OS optimization (LINUX, WINDOWS, BSD, LINUX_LEGACY, UNKNOWN).
+- `root_password_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Write-only root password to set on the server via ServerSetRootPasswordPatch. Never stored in Terraform state. Requires root_password_wo_version to trigger updates when changed (Terraform / OpenTofu >= 1.11).
+- `root_password_wo_version` (Number) Trigger version for root_password_wo. Change this value to re-apply root_password_wo without storing the password in Terraform state.
 - `state` (String) Power state of the server (ON, OFF, SUSPENDED).
 - `uefi` (Boolean) Whether UEFI is enabled.
 - `vsock` (Boolean) Whether the vsock device required for apps should be attached. The server must be powered off when changing this attribute.

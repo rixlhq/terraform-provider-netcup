@@ -63,8 +63,8 @@ resource "netcup_scp_server_snapshot" "offline" {
 Read-Only:
 
 - `filename` (String) Filename of the exported snapshot.
-- `headers` (Map of List of String) HTTP headers required to download the snapshot.
-- `presigned_url` (String) Presigned URL for downloading the exported snapshot.
+- `headers` (Map of List of String, Sensitive) HTTP headers required to download the snapshot.
+- `presigned_url` (String, Sensitive) Presigned URL for downloading the exported snapshot.
 - `presigned_url_validity_duration_in_hours` (Number) Validity of the presigned URL in hours.
 
 ## Import

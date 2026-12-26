@@ -38,6 +38,6 @@ output "gpu_driver_download_url" {
 ### Read-Only
 
 - `filename` (String)
-- `headers` (Map of List of String)
-- `presigned_url` (String)
+- `headers` (Map of List of String, Sensitive)
+- `presigned_url` (String, Sensitive)
 - `presigned_url_validity_duration_in_hours` (Number)

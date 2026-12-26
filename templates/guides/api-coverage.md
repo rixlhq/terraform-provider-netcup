@@ -16,7 +16,7 @@ This guide maps every REST and OAuth 2.0 / OIDC endpoint used by the Terraform P
 | API | Base URL (Default) | Resources | Data Sources | Ephemeral Resources | Functions |
 | :--- | :--- | ---: | ---: | ---: | ---: |
 | **CloudDNS REST API** | `https://api.netcup.com` | 1 | 2 | — | — |
-| **SCP REST API** | `https://www.servercontrolpanel.de/scp-core` | 13 | 39 | — | — |
+| **SCP REST API** | `https://www.servercontrolpanel.de/scp-core` | 15 | 39 | — | — |
 | **SCP OAuth 2.0 / OIDC** | `https://www.servercontrolpanel.de/realms/scp` | — | — | 1 | — |
 | **Local Helper** | — | — | — | — | 1 (`provider::netcup::ip_version`) |
 
@@ -60,7 +60,7 @@ Asynchronous operations returning HTTP `202 Accepted` with a task payload are au
 | :--- | :--- | :--- | :--- | :--- |
 | `/api/v1/servers` | `GET` | [`netcup_scp_servers`](../data-sources/scp_servers.md) | Data source | Supports `firewall_policy_id`, `ip`, `limit`, `name`, `offset`, `q`, `sort` query parameters. |
 | `/api/v1/servers/{serverId}` | `GET` | [`netcup_scp_server`](../data-sources/scp_server.md) | Data source | Supports `load_server_live_info`. Exposes `export_count`, `server_live_info.backup_time`, `server_live_info.vsock`, and deprecated `snapshot_count`. |
-| `/api/v1/servers/{serverId}` | `GET`, `PATCH` | [`netcup_scp_server`](../resources/scp_server.md) | Resource | Read and in-place patch updates for server configuration (including `vsock`, which is patched while powered off). |
+| `/api/v1/servers/{serverId}` | `GET`, `PATCH` | [`netcup_scp_server`](../resources/scp_server.md) | Resource | Read and in-place patch updates for server configuration (including `vsock` while powered off and write-only `root_password_wo` / `root_password_wo_version` via `ServerSetRootPasswordPatch`). |
 | `/api/v1/servers/{serverId}/logs` | `GET` | [`netcup_scp_server_logs`](../data-sources/scp_server_logs.md) | Data source | Server event logs. |
 | `/api/v1/servers/{serverId}/metrics/cpu` | `GET` | [`netcup_scp_server_metrics`](../data-sources/scp_server_metrics.md) | Data source | Set `metric = "cpu"`. |
 | `/api/v1/servers/{serverId}/metrics/disk` | `GET` | [`netcup_scp_server_metrics`](../data-sources/scp_server_metrics.md) | Data source | Set `metric = "disk"`. |
@@ -123,11 +123,15 @@ Asynchronous operations returning HTTP `202 Accepted` with a task payload are au
 | `/api/v1/users/{userId}/ssh-keys` | `GET`, `POST` | [`netcup_scp_user_ssh_key`](../resources/scp_user_ssh_key.md) | Resource create / read | Reads back from list endpoint. |
 | `/api/v1/users/{userId}/ssh-keys/{id}` | `DELETE` | [`netcup_scp_user_ssh_key`](../resources/scp_user_ssh_key.md) | Resource delete | SSH keys are immutable; changes force replacement. |
 | `/api/v1/users/{userId}/images` | `GET` | [`netcup_scp_user_images`](../data-sources/scp_user_images.md) | Data source | List custom user disk images (includes object `type`). |
-| `/api/v1/users/{userId}/images/{key}` | `GET` | [`netcup_scp_user_image`](../data-sources/scp_user_image.md) | Data source | Inspect a custom user disk image (`POST` prepare upload and `DELETE` are not covered). |
-| `/api/v1/users/{userId}/images/{key}/{uploadId}/parts/{partNumber}` | `GET` | [`netcup_scp_user_image_part`](../data-sources/scp_user_image_part.md) | Data source | Inspect a multipart image upload part (`PUT /api/v1/users/{userId}/images/{key}/{uploadId}` complete upload is not covered). |
+| `/api/v1/users/{userId}/images/{key}` | `GET` | [`netcup_scp_user_image`](../data-sources/scp_user_image.md) | Data source | Inspect a custom user disk image (`presigned_url` and `headers` are sensitive). |
+| `/api/v1/users/{userId}/images/{key}` | `POST`, `DELETE` | [`netcup_scp_user_image_upload`](../resources/scp_user_image_upload.md) | Resource create / delete | Prepare multipart or single-part image upload (`presigned_url` is sensitive) and delete custom image. |
+| `/api/v1/users/{userId}/images/{key}/{uploadId}` | `PUT` | [`netcup_scp_user_image_upload`](../resources/scp_user_image_upload.md) | Resource update / create | Complete multipart custom image upload with `completed_parts`. |
+| `/api/v1/users/{userId}/images/{key}/{uploadId}/parts/{partNumber}` | `GET` | [`netcup_scp_user_image_part`](../data-sources/scp_user_image_part.md) | Data source | Get a presigned upload URL for a single multipart image upload part. |
 | `/api/v1/users/{userId}/isos` | `GET` | [`netcup_scp_user_isos`](../data-sources/scp_user_isos.md) | Data source | List custom user ISO files (includes object `type`). |
-| `/api/v1/users/{userId}/isos/{key}` | `GET` | [`netcup_scp_user_iso`](../data-sources/scp_user_iso.md) | Data source | Inspect a custom user ISO file (`POST` prepare upload and `DELETE` are not covered). |
-| `/api/v1/users/{userId}/isos/{key}/{uploadId}/parts/{partNumber}` | `GET` | [`netcup_scp_user_iso_part`](../data-sources/scp_user_iso_part.md) | Data source | Inspect a multipart ISO upload part (`PUT /api/v1/users/{userId}/isos/{key}/{uploadId}` complete upload is not covered). |
+| `/api/v1/users/{userId}/isos/{key}` | `GET` | [`netcup_scp_user_iso`](../data-sources/scp_user_iso.md) | Data source | Inspect a custom user ISO file (`presigned_url` and `headers` are sensitive). |
+| `/api/v1/users/{userId}/isos/{key}` | `POST`, `DELETE` | [`netcup_scp_user_iso_upload`](../resources/scp_user_iso_upload.md) | Resource create / delete | Prepare multipart or single-part ISO upload (`presigned_url` is sensitive) and delete custom ISO. |
+| `/api/v1/users/{userId}/isos/{key}/{uploadId}` | `PUT` | [`netcup_scp_user_iso_upload`](../resources/scp_user_iso_upload.md) | Resource update / create | Complete multipart custom ISO upload with `completed_parts`. |
+| `/api/v1/users/{userId}/isos/{key}/{uploadId}/parts/{partNumber}` | `GET` | [`netcup_scp_user_iso_part`](../data-sources/scp_user_iso_part.md) | Data source | Get a presigned upload URL for a single multipart ISO upload part. |
 
 ### Tasks & Maintenance
 
@@ -138,15 +142,12 @@ Asynchronous operations returning HTTP `202 Accepted` with a task payload are au
 | `/api/v1/tasks/{uuid}:cancel` | `PUT` | [`netcup_scp_task_action`](../resources/scp_task_action.md) | Resource action | Action name: `cancel`. |
 | `/api/v1/maintenance` | `GET` | [`netcup_scp_maintenance`](../data-sources/scp_maintenance.md) | Data source | **Deprecated** — see deprecation notice below. |
 
-### Uncovered Utility & Upload Endpoints
+### Uncovered Utility Endpoints
 
 | Endpoint | Method | Notes |
 | :--- | :--- | :--- |
 | `/api/v1/encryption-keys` | `GET` | Unused utility endpoint returning JWKS public keys for encrypting sensitive request fields as compact JWEs. |
-| `/api/v1/users/{userId}/images/{key}` | `POST`, `DELETE` | Prepare custom image upload / delete custom image (read-only data source only). |
-| `/api/v1/users/{userId}/images/{key}/{uploadId}` | `PUT` | Complete multipart custom image upload. |
-| `/api/v1/users/{userId}/isos/{key}` | `POST`, `DELETE` | Prepare custom ISO upload / delete custom ISO (read-only data source only). |
-| `/api/v1/users/{userId}/isos/{key}/{uploadId}` | `PUT` | Complete multipart custom ISO upload. |
+| `/api/v1/openapi/mcp` | `POST` | Unused MCP OpenAPI utility endpoint. |
 
 ---
 

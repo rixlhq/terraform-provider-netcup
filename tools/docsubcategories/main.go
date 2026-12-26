@@ -43,6 +43,8 @@ var (
 			"scp_user_firewall_policy":      categoryFirewall,
 			"scp_server_interface_firewall": categoryFirewall,
 			"scp_server_snapshot":           categoryStorage,
+			"scp_user_image_upload":         categoryStorage,
+			"scp_user_iso_upload":           categoryStorage,
 			"scp_user":                      categoryUser,
 			"scp_user_ssh_key":              categoryUser,
 			"scp_task_action":               categoryTasks,
