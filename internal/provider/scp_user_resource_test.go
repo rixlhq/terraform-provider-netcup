@@ -1,18 +1,36 @@
 package provider_test
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync"
 	"testing"
 
+	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/rixlhq/terraform-provider-netcup/internal/provider"
 )
 
+func TestScpUserResource_SecureModeDeprecated(t *testing.T) {
+	t.Parallel()
+	var resp fwresource.SchemaResponse
+	provider.NewScpUserResource().Schema(context.Background(), fwresource.SchemaRequest{}, &resp)
+	attr, ok := resp.Schema.Attributes["secure_mode"]
+	if !ok {
+		t.Fatal("secure_mode attribute missing")
+	}
+	dep := attr.GetDeprecationMessage()
+	if !strings.Contains(dep, "passwordless_mode") || !strings.Contains(dep, "Removed") {
+		t.Fatalf("unexpected deprecation message: %q", dep)
+	}
+}
+
 func TestAccScpUser_basic(t *testing.T) {
-	server := newScpUserMockServer(t)
+	mock, server := newScpUserMockServer(t)
 	defer server.Close()
 
 	providerConfig := fmt.Sprintf(`
@@ -26,7 +44,7 @@ provider "netcup" {
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
 			{
-				Config: scpUserConfig(providerConfig, "de", "Europe/Berlin", true, false, false),
+				Config: scpUserConfig(providerConfig, "de", "Europe/Berlin", true, false),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttr("netcup_scp_user.test", "user_id", "12345"),
 					resource.TestCheckResourceAttr("netcup_scp_user.test", "language", "de"),
@@ -37,7 +55,7 @@ provider "netcup" {
 				),
 			},
 			{
-				Config: scpUserConfig(providerConfig, "en", "UTC", false, true, true),
+				Config: scpUserConfig(providerConfig, "en", "UTC", false, true),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttr("netcup_scp_user.test", "language", "en"),
 					resource.TestCheckResourceAttr("netcup_scp_user.test", "time_zone", "UTC"),
@@ -47,9 +65,13 @@ provider "netcup" {
 			},
 		},
 	})
+
+	if mock.sawSecureMode() {
+		t.Fatal("PUT /api/v1/users/{userId} must not include deprecated secureMode field")
+	}
 }
 
-func scpUserConfig(providerConfig, lang, tz string, show, passless, secure bool) string {
+func scpUserConfig(providerConfig, lang, tz string, show, passless bool) string {
 	return providerConfig + fmt.Sprintf(`
 resource "netcup_scp_user" "test" {
   user_id           = 12345
@@ -57,18 +79,17 @@ resource "netcup_scp_user" "test" {
   time_zone         = %q
   show_nickname     = %t
   passwordless_mode = %t
-  secure_mode       = %t
 }
-`, lang, tz, show, passless, secure)
+`, lang, tz, show, passless)
 }
 
 type scpUserMock struct {
-	mu       sync.Mutex
-	language string
-	timeZone string
-	showNick bool
-	passless bool
-	secure   bool
+	mu            sync.Mutex
+	language      string
+	timeZone      string
+	showNick      bool
+	passless      bool
+	gotSecureMode bool
 }
 
 type scpUserSavePayload struct {
@@ -76,23 +97,29 @@ type scpUserSavePayload struct {
 	TimeZone         string `json:"timeZone"`
 	ShowNickname     bool   `json:"showNickname"`
 	PasswordlessMode bool   `json:"passwordlessMode"`
-	SecureMode       bool   `json:"secureMode"`
 }
 
-func (m *scpUserMock) updateState(p scpUserSavePayload) scpUserSavePayload {
+func (m *scpUserMock) sawSecureMode() bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.gotSecureMode
+}
+
+func (m *scpUserMock) updateState(p scpUserSavePayload, hasSecureMode bool) scpUserSavePayload {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.language = p.Language
 	m.timeZone = p.TimeZone
 	m.showNick = p.ShowNickname
 	m.passless = p.PasswordlessMode
-	m.secure = p.SecureMode
+	if hasSecureMode {
+		m.gotSecureMode = true
+	}
 	return scpUserSavePayload{
 		Language:         m.language,
 		TimeZone:         m.timeZone,
 		ShowNickname:     m.showNick,
 		PasswordlessMode: m.passless,
-		SecureMode:       m.secure,
 	}
 }
 
@@ -104,7 +131,6 @@ func (m *scpUserMock) current() scpUserSavePayload {
 		TimeZone:         m.timeZone,
 		ShowNickname:     m.showNick,
 		PasswordlessMode: m.passless,
-		SecureMode:       m.secure,
 	}
 }
 
@@ -114,14 +140,26 @@ func (m *scpUserMock) handleUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var payload scpUserSavePayload
-	if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
+	var raw map[string]any
+	if err := json.NewDecoder(r.Body).Decode(&raw); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 	defer func() { _ = r.Body.Close() }()
 
-	state := m.updateState(payload)
+	_, hasSecureMode := raw["secureMode"]
+	encoded, err := json.Marshal(raw)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	var payload scpUserSavePayload
+	if err := json.Unmarshal(encoded, &payload); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	state := m.updateState(payload, hasSecureMode)
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
@@ -135,7 +173,6 @@ func (m *scpUserMock) handleUpdate(w http.ResponseWriter, r *http.Request) {
 		"timeZone":         state.TimeZone,
 		"showNickname":     state.ShowNickname,
 		"passwordlessMode": state.PasswordlessMode,
-		"secureMode":       state.SecureMode,
 	}); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 	}
@@ -160,13 +197,12 @@ func (m *scpUserMock) handleRead(w http.ResponseWriter, r *http.Request) {
 		"timeZone":         state.TimeZone,
 		"showNickname":     state.ShowNickname,
 		"passwordlessMode": state.PasswordlessMode,
-		"secureMode":       state.SecureMode,
 	}); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 	}
 }
 
-func newScpUserMockServer(t *testing.T) *httptest.Server {
+func newScpUserMockServer(t *testing.T) (*scpUserMock, *httptest.Server) {
 	t.Helper()
 
 	mock := &scpUserMock{
@@ -174,7 +210,6 @@ func newScpUserMockServer(t *testing.T) *httptest.Server {
 		timeZone: "Europe/Berlin",
 		showNick: true,
 		passless: false,
-		secure:   false,
 	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("/scp-core/api/v1/users/12345", func(w http.ResponseWriter, r *http.Request) {
@@ -185,5 +220,5 @@ func newScpUserMockServer(t *testing.T) *httptest.Server {
 		mock.handleRead(w, r)
 	})
 
-	return httptest.NewServer(mux)
+	return mock, httptest.NewServer(mux)
 }
