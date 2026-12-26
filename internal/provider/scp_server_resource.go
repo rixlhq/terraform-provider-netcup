@@ -8,6 +8,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	"github.com/rixlhq/terraform-provider-netcup/internal/provider/scpcommon"
@@ -83,7 +84,20 @@ func (r *ScpServerResource) Create(ctx context.Context, req resource.CreateReque
 		return
 	}
 
-	if err := r.applyPatches(ctx, plan, ScpServerResourceModel{}, plan.ServerId.ValueInt64()); err != nil {
+	// Read the existing server before patching so adopting a running server
+	// does not send no-op patches for offline-only attributes like vsock.
+	currentVal, err := r.readServer(ctx, plan.ServerId.ValueInt64())
+	if err != nil {
+		resp.Diagnostics.AddError("Read Error", err.Error())
+		return
+	}
+	var current ScpServerResourceModel
+	resp.Diagnostics.Append(tfsdk.State{Schema: serverResourceSchema(ctx, r), Raw: currentVal}.Get(ctx, &current)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	if err := r.applyPatches(ctx, plan, current, plan.ServerId.ValueInt64()); err != nil {
 		resp.Diagnostics.AddError("SCP API Error", err.Error())
 		return
 	}
