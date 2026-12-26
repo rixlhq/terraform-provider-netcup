@@ -25,7 +25,8 @@ var scpServerJSONBody = []byte(`{
 	"serverLiveInfo": {
 		"state": "RUNNING",
 		"disks": [],
-		"cpuUsageInPercent": 12.5
+		"cpuUsageInPercent": 12.5,
+		"vsock": true
 	}
 }`)
 
@@ -44,6 +45,7 @@ func TestJSONToTfValueServer(t *testing.T) {
 		t.Fatalf("server_live_info as object: %v", err)
 	}
 	assertServerString(t, liveInfo, "state", "RUNNING")
+	assertServerBool(t, liveInfo, "vsock", true)
 
 	var ipv4 []tftypes.Value
 	if err := obj["ipv4addresses"].As(&ipv4); err != nil || len(ipv4) != 1 {

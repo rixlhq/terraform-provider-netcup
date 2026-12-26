@@ -38,6 +38,7 @@ type ScpServerResourceModel struct {
 	Nickname           types.String `tfsdk:"nickname"`
 	Autostart          types.Bool   `tfsdk:"autostart"`
 	Uefi               types.Bool   `tfsdk:"uefi"`
+	Vsock              types.Bool   `tfsdk:"vsock"`
 	Bootorder          types.List   `tfsdk:"bootorder"`
 	OsOptimization     types.String `tfsdk:"os_optimization"`
 	KeyboardLayout     types.String `tfsdk:"keyboard_layout"`

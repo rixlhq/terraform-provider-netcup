@@ -37,6 +37,11 @@ var scpServerResourceSchema = schema.Schema{
 			Computed:    true,
 			Description: "Whether UEFI is enabled.",
 		},
+		"vsock": schema.BoolAttribute{
+			Optional:    true,
+			Computed:    true,
+			Description: "Whether the vsock device required for apps should be attached. The server must be powered off when changing this attribute.",
+		},
 		"bootorder": schema.ListAttribute{
 			Optional:    true,
 			Computed:    true,
