@@ -1,5 +1,25 @@
 # Changelog
 
+## [3.0.0](https://github.com/rixlhq/terraform-provider-netcup/compare/v2.4.0...v3.0.0) (2026-12-26)
+
+
+### ⚠ BREAKING CHANGES
+
+* **scp:** Remove deprecated SCP endpoints and attributes ahead of Netcup's 31.12.2026 removals and live OpenAPI schema updates:
+
+### Features
+
+* **scp:** remove deprecated maintenance, snapshot_count, on_rollback, and secure_mode ([8e8e16a](https://github.com/rixlhq/terraform-provider-netcup/commit/8e8e16a4e33264174498330694a4d4cda3ac4681))
+
+
+### Bug Fixes
+
+* **ephemeral:** harden token exchange HTTP client and URL validation ([8a1104a](https://github.com/rixlhq/terraform-provider-netcup/commit/8a1104a3f8a6f2416073592e2930aa8d17f16177))
+* **scpclient:** harden HTTP client, redirects, response caps, and 429 retries ([9b2a8d7](https://github.com/rixlhq/terraform-provider-netcup/commit/9b2a8d712e3ce72f94f969adcd0ff712a343ce0f))
+* **scp:** mark rescue password and multipart upload URLs sensitive ([06ea019](https://github.com/rixlhq/terraform-provider-netcup/commit/06ea0191254eaf9b381860e0f7bb9b344027c497))
+* **scp:** mark rescue password and multipart upload URLs sensitive ([ada03b4](https://github.com/rixlhq/terraform-provider-netcup/commit/ada03b4774153563dba392778139019526a6e89a))
+* **scp:** validate task action, update errors, and handle server 404 ([e29beab](https://github.com/rixlhq/terraform-provider-netcup/commit/e29beab501458d07da0d9d1a8297b507e4271558))
+
 ## [2.4.0](https://github.com/rixlhq/terraform-provider-netcup/compare/v2.3.0...v2.4.0) (2026-12-26)
 
 
