@@ -50,3 +50,27 @@ func TestBuildServerPatches_VsockOrdering(t *testing.T) {
 		})
 	}
 }
+
+func TestBuildRootPasswordPatch(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name              string
+		pw                types.String
+		planVer, stateVer types.Int64
+		want              string
+	}{
+		{"create with version", types.StringValue("s3cr3t!"), types.Int64Value(1), types.Int64Null(), `{"rootPassword":"s3cr3t!"}`},
+		{"version bump", types.StringValue("new-s3cr3t!"), types.Int64Value(2), types.Int64Value(1), `{"rootPassword":"new-s3cr3t!"}`},
+		{"unchanged version", types.StringValue("s3cr3t!"), types.Int64Value(1), types.Int64Value(1), ""},
+		{"null password", types.StringNull(), types.Int64Value(2), types.Int64Value(1), ""},
+		{"null version", types.StringValue("s3cr3t!"), types.Int64Null(), types.Int64Null(), ""},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			if got := string(buildRootPasswordPatch(tc.pw, tc.planVer, tc.stateVer)); got != tc.want {
+				t.Fatalf("patch = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}

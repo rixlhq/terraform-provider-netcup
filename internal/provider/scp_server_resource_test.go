@@ -12,7 +12,7 @@ import (
 )
 
 func TestAccScpServer_basic(t *testing.T) {
-	server := newScpServerMockServer(t)
+	server, _ := newScpServerMockServer(t)
 	defer server.Close()
 
 	providerConfig := fmt.Sprintf(`
@@ -79,19 +79,20 @@ resource "netcup_scp_server" "test" {
 }
 
 type scpServerMock struct {
-	mu           sync.Mutex
-	hostname     string
-	nickname     string
-	autostart    bool
-	uefi         bool
-	vsock        bool
-	bootOrder    []any
-	osOpt        string
-	keyboard     string
-	socketCount  int64
-	coresPerSock int64
-	backupTime   string
-	state        string
+	mu            sync.Mutex
+	hostname      string
+	nickname      string
+	autostart     bool
+	uefi          bool
+	vsock         bool
+	bootOrder     []any
+	osOpt         string
+	keyboard      string
+	socketCount   int64
+	coresPerSock  int64
+	backupTime    string
+	state         string
+	rootPasswords []string
 }
 
 func (m *scpServerMock) applyPatch(payload map[string]any) error {
@@ -130,6 +131,9 @@ func (m *scpServerMock) applyPatch(payload map[string]any) error {
 	}
 	if v, ok := payload["state"].(string); ok {
 		m.state = v
+	}
+	if v, ok := payload["rootPassword"].(string); ok {
+		m.rootPasswords = append(m.rootPasswords, v)
 	}
 	if v, ok := payload["cpuTopology"].(map[string]any); ok {
 		if n, ok := v["socketCount"].(json.Number); ok {
@@ -199,7 +203,7 @@ func (m *scpServerMock) handleGet(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func newScpServerMockServer(t *testing.T) *httptest.Server {
+func newScpServerMockServer(t *testing.T) (*httptest.Server, *scpServerMock) {
 	t.Helper()
 
 	mock := &scpServerMock{
@@ -228,5 +232,5 @@ func newScpServerMockServer(t *testing.T) *httptest.Server {
 		}
 	})
 
-	return httptest.NewServer(mux)
+	return httptest.NewServer(mux), mock
 }

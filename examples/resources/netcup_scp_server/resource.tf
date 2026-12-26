@@ -16,4 +16,9 @@ resource "netcup_scp_server" "example" {
     socket_count           = 1
     cores_per_socket_count = 2
   }
+
+  # Optional: write-only root password (requires Terraform / OpenTofu >= 1.11).
+  # Never stored in Terraform state; increment root_password_wo_version to rotate.
+  # root_password_wo         = var.root_password
+  # root_password_wo_version = 1
 }

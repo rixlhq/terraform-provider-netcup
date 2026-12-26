@@ -109,6 +109,8 @@ func (p *NetcupProvider) Resources(ctx context.Context) []func() resource.Resour
 		NewScpUserVlanResource,
 		NewScpUserResource,
 		NewScpUserSshKeyResource,
+		NewScpUserImageUploadResource,
+		NewScpUserIsoUploadResource,
 		NewScpTaskActionResource,
 		NewScpServerInterfaceResource,
 		NewScpServerInterfaceFirewallResource,
