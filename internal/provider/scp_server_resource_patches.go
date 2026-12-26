@@ -20,7 +20,15 @@ func buildServerPatches(plan, state ScpServerResourceModel) [][]byte {
 	patches = appendStringPatch(patches, plan.KeyboardLayout, state.KeyboardLayout, "keyboardLayout")
 	patches = appendCpuTopologyPatch(patches, plan.CpuTopology, state.CpuTopology)
 	patches = appendStringPatch(patches, plan.BackupTime, state.BackupTime, "backupTime")
-	patches = appendStringPatch(patches, plan.State, state.State, "state")
+	// SCP only permits patching vsock while the server is powered off.
+	turningOff := stringChanged(plan.State, state.State) && plan.State.ValueString() == "OFF"
+	if turningOff {
+		patches = appendStringPatch(patches, plan.State, state.State, "state")
+	}
+	patches = appendBoolPatch(patches, plan.Vsock, state.Vsock, "vsock")
+	if !turningOff {
+		patches = appendStringPatch(patches, plan.State, state.State, "state")
+	}
 
 	return patches
 }

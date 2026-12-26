@@ -245,6 +245,9 @@ func ScpServerDataSourceSchema(ctx context.Context) schema.Schema {
 					"uptime_in_seconds": schema.Int64Attribute{
 						Computed: true,
 					},
+					"vsock": schema.BoolAttribute{
+						Computed: true,
+					},
 				},
 				CustomType: ServerLiveInfoType{
 					ObjectType: types.ObjectType{
@@ -1771,6 +1774,24 @@ func (t ServerLiveInfoType) ValueFromObject(ctx context.Context, in basetypes.Ob
 			fmt.Sprintf(`uptime_in_seconds expected to be basetypes.Int64Value, was: %T`, uptimeInSecondsAttribute))
 	}
 
+	vsockAttribute, ok := attributes["vsock"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`vsock is missing from object`)
+
+		return nil, diags
+	}
+
+	vsockVal, ok := vsockAttribute.(basetypes.BoolValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`vsock expected to be basetypes.BoolValue, was: %T`, vsockAttribute))
+	}
+
 	if diags.HasError() {
 		return nil, diags
 	}
@@ -1798,6 +1819,7 @@ func (t ServerLiveInfoType) ValueFromObject(ctx context.Context, in basetypes.Ob
 		Template:                    templateVal,
 		Uefi:                        uefiVal,
 		UptimeInSeconds:             uptimeInSecondsVal,
+		Vsock:                       vsockVal,
 		state:                       attr.ValueStateKnown,
 	}, diags
 }
@@ -2261,6 +2283,24 @@ func NewServerLiveInfoValue(attributeTypes map[string]attr.Type, attributes map[
 			fmt.Sprintf(`uptime_in_seconds expected to be basetypes.Int64Value, was: %T`, uptimeInSecondsAttribute))
 	}
 
+	vsockAttribute, ok := attributes["vsock"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`vsock is missing from object`)
+
+		return NewServerLiveInfoValueUnknown(), diags
+	}
+
+	vsockVal, ok := vsockAttribute.(basetypes.BoolValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`vsock expected to be basetypes.BoolValue, was: %T`, vsockAttribute))
+	}
+
 	if diags.HasError() {
 		return NewServerLiveInfoValueUnknown(), diags
 	}
@@ -2288,6 +2328,7 @@ func NewServerLiveInfoValue(attributeTypes map[string]attr.Type, attributes map[
 		Template:                    templateVal,
 		Uefi:                        uefiVal,
 		UptimeInSeconds:             uptimeInSecondsVal,
+		Vsock:                       vsockVal,
 		state:                       attr.ValueStateKnown,
 	}, diags
 }
@@ -2382,11 +2423,12 @@ type ServerLiveInfoValue struct {
 	Template                    basetypes.StringValue `tfsdk:"template"`
 	Uefi                        basetypes.BoolValue   `tfsdk:"uefi"`
 	UptimeInSeconds             basetypes.Int64Value  `tfsdk:"uptime_in_seconds"`
+	Vsock                       basetypes.BoolValue   `tfsdk:"vsock"`
 	state                       attr.ValueState
 }
 
 func (v ServerLiveInfoValue) ToTerraformValue(ctx context.Context) (tftypes.Value, error) {
-	attrTypes := make(map[string]tftypes.Type, 22)
+	attrTypes := make(map[string]tftypes.Type, 23)
 
 	var val tftypes.Value
 	var err error
@@ -2419,12 +2461,13 @@ func (v ServerLiveInfoValue) ToTerraformValue(ctx context.Context) (tftypes.Valu
 	attrTypes["template"] = basetypes.StringType{}.TerraformType(ctx)
 	attrTypes["uefi"] = basetypes.BoolType{}.TerraformType(ctx)
 	attrTypes["uptime_in_seconds"] = basetypes.Int64Type{}.TerraformType(ctx)
+	attrTypes["vsock"] = basetypes.BoolType{}.TerraformType(ctx)
 
 	objectType := tftypes.Object{AttributeTypes: attrTypes}
 
 	switch v.state {
 	case attr.ValueStateKnown:
-		vals := make(map[string]tftypes.Value, 22)
+		vals := make(map[string]tftypes.Value, 23)
 
 		val, err = v.Autostart.ToTerraformValue(ctx)
 
@@ -2602,6 +2645,14 @@ func (v ServerLiveInfoValue) ToTerraformValue(ctx context.Context) (tftypes.Valu
 
 		vals["uptime_in_seconds"] = val
 
+		val, err = v.Vsock.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["vsock"] = val
+
 		if err := tftypes.ValidateValue(objectType, vals); err != nil {
 			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
 		}
@@ -2731,6 +2782,7 @@ func (v ServerLiveInfoValue) ToObjectValue(ctx context.Context) (basetypes.Objec
 			"template":                      basetypes.StringType{},
 			"uefi":                          basetypes.BoolType{},
 			"uptime_in_seconds":             basetypes.Int64Type{},
+			"vsock":                         basetypes.BoolType{},
 		}), diags
 	}
 
@@ -2763,6 +2815,7 @@ func (v ServerLiveInfoValue) ToObjectValue(ctx context.Context) (basetypes.Objec
 		"template":                      basetypes.StringType{},
 		"uefi":                          basetypes.BoolType{},
 		"uptime_in_seconds":             basetypes.Int64Type{},
+		"vsock":                         basetypes.BoolType{},
 	}
 
 	if v.IsNull() {
@@ -2798,6 +2851,7 @@ func (v ServerLiveInfoValue) ToObjectValue(ctx context.Context) (basetypes.Objec
 			"template":                      v.Template,
 			"uefi":                          v.Uefi,
 			"uptime_in_seconds":             v.UptimeInSeconds,
+			"vsock":                         v.Vsock,
 		})
 
 	return objVal, diags
@@ -2906,6 +2960,10 @@ func (v ServerLiveInfoValue) Equal(o attr.Value) bool {
 		return false
 	}
 
+	if !v.Vsock.Equal(other.Vsock) {
+		return false
+	}
+
 	return true
 }
 
@@ -2947,6 +3005,7 @@ func (v ServerLiveInfoValue) AttributeTypes(ctx context.Context) map[string]attr
 		"template":                      basetypes.StringType{},
 		"uefi":                          basetypes.BoolType{},
 		"uptime_in_seconds":             basetypes.Int64Type{},
+		"vsock":                         basetypes.BoolType{},
 	}
 }
 

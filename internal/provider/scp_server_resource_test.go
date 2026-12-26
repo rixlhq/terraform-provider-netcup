@@ -26,13 +26,14 @@ provider "netcup" {
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
 			{
-				Config: scpServerConfig(providerConfig, "server1", "server-one", "HDD", "02:00:00+02:00", "ON"),
+				Config: scpServerConfig(providerConfig, "server1", "server-one", "HDD", "02:00:00+02:00", "ON", false),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttr("netcup_scp_server.test", "server_id", "12345"),
 					resource.TestCheckResourceAttr("netcup_scp_server.test", "hostname", "server1"),
 					resource.TestCheckResourceAttr("netcup_scp_server.test", "nickname", "server-one"),
 					resource.TestCheckResourceAttr("netcup_scp_server.test", "autostart", "true"),
 					resource.TestCheckResourceAttr("netcup_scp_server.test", "uefi", "true"),
+					resource.TestCheckResourceAttr("netcup_scp_server.test", "vsock", "false"),
 					resource.TestCheckResourceAttr("netcup_scp_server.test", "bootorder.0", "HDD"),
 					resource.TestCheckResourceAttr("netcup_scp_server.test", "name", "test-server"),
 					resource.TestCheckResourceAttr("netcup_scp_server.test", "cpu_topology.socket_count", "1"),
@@ -41,10 +42,11 @@ provider "netcup" {
 				),
 			},
 			{
-				Config: scpServerConfig(providerConfig, "server2", "server-two", "CDROM", "03:00:00+02:00", "OFF"),
+				Config: scpServerConfig(providerConfig, "server2", "server-two", "CDROM", "03:00:00+02:00", "OFF", true),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttr("netcup_scp_server.test", "hostname", "server2"),
 					resource.TestCheckResourceAttr("netcup_scp_server.test", "nickname", "server-two"),
+					resource.TestCheckResourceAttr("netcup_scp_server.test", "vsock", "true"),
 					resource.TestCheckResourceAttr("netcup_scp_server.test", "bootorder.0", "CDROM"),
 					resource.TestCheckResourceAttr("netcup_scp_server.test", "backup_time", "03:00:00+02:00"),
 					resource.TestCheckResourceAttr("netcup_scp_server.test", "state", "OFF"),
@@ -54,7 +56,7 @@ provider "netcup" {
 	})
 }
 
-func scpServerConfig(providerConfig, hostname, nickname, firstBoot, backupTime, state string) string {
+func scpServerConfig(providerConfig, hostname, nickname, firstBoot, backupTime, state string, vsock bool) string {
 	return providerConfig + fmt.Sprintf(`
 resource "netcup_scp_server" "test" {
   server_id        = 12345
@@ -62,6 +64,7 @@ resource "netcup_scp_server" "test" {
   nickname         = %q
   autostart        = true
   uefi             = true
+  vsock            = %t
   bootorder        = [%q, "NETWORK"]
   os_optimization  = "LINUX"
   keyboard_layout  = "de"
@@ -72,7 +75,7 @@ resource "netcup_scp_server" "test" {
     cores_per_socket_count = 2
   }
 }
-`, hostname, nickname, firstBoot, backupTime, state)
+`, hostname, nickname, vsock, firstBoot, backupTime, state)
 }
 
 type scpServerMock struct {
@@ -81,6 +84,7 @@ type scpServerMock struct {
 	nickname     string
 	autostart    bool
 	uefi         bool
+	vsock        bool
 	bootOrder    []any
 	osOpt        string
 	keyboard     string
@@ -90,7 +94,7 @@ type scpServerMock struct {
 	state        string
 }
 
-func (m *scpServerMock) applyPatch(payload map[string]any) {
+func (m *scpServerMock) applyPatch(payload map[string]any) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
@@ -105,6 +109,12 @@ func (m *scpServerMock) applyPatch(payload map[string]any) {
 	}
 	if v, ok := payload["uefi"].(bool); ok {
 		m.uefi = v
+	}
+	if v, ok := payload["vsock"].(bool); ok {
+		if m.state != "OFF" {
+			return fmt.Errorf("vsock can only be changed while state is OFF (got %s)", m.state)
+		}
+		m.vsock = v
 	}
 	if v, ok := payload["bootorder"].([]any); ok {
 		m.bootOrder = v
@@ -129,6 +139,7 @@ func (m *scpServerMock) applyPatch(payload map[string]any) {
 			m.coresPerSock, _ = n.Int64()
 		}
 	}
+	return nil
 }
 
 func (m *scpServerMock) handlePatch(w http.ResponseWriter, r *http.Request) {
@@ -146,7 +157,10 @@ func (m *scpServerMock) handlePatch(w http.ResponseWriter, r *http.Request) {
 	}
 	defer func() { _ = r.Body.Close() }()
 
-	m.applyPatch(payload)
+	if err := m.applyPatch(payload); err != nil {
+		http.Error(w, err.Error(), http.StatusConflict)
+		return
+	}
 	w.WriteHeader(http.StatusOK)
 }
 
@@ -171,6 +185,7 @@ func (m *scpServerMock) handleGet(w http.ResponseWriter, r *http.Request) {
 			"coresPerSocket": m.coresPerSock,
 			"backupTime":     m.backupTime,
 			"state":          m.state,
+			"vsock":          m.vsock,
 		},
 		"disabled":           false,
 		"rescueSystemActive": false,
