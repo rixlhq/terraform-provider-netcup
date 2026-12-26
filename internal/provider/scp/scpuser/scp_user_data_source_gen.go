@@ -37,10 +37,6 @@ func ScpUserDataSourceSchema(ctx context.Context) schema.Schema {
 			"passwordless_mode": schema.BoolAttribute{
 				Computed: true,
 			},
-			"secure_mode": schema.BoolAttribute{
-				Computed:           true,
-				DeprecationMessage: "Removed from the SCP REST API User schema; only passwordless_mode remains.",
-			},
 			"show_nickname": schema.BoolAttribute{
 				Computed: true,
 			},
@@ -66,7 +62,6 @@ type ScpUserModel struct {
 	Language               types.String `tfsdk:"language"`
 	Lastname               types.String `tfsdk:"lastname"`
 	PasswordlessMode       types.Bool   `tfsdk:"passwordless_mode"`
-	SecureMode             types.Bool   `tfsdk:"secure_mode"`
 	ShowNickname           types.Bool   `tfsdk:"show_nickname"`
 	TimeZone               types.String `tfsdk:"time_zone"`
 	UserId                 types.Int64  `tfsdk:"user_id"`

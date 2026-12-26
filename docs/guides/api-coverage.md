@@ -16,7 +16,7 @@ This guide maps every REST and OAuth 2.0 / OIDC endpoint used by the Terraform P
 | API | Base URL (Default) | Resources | Data Sources | Ephemeral Resources | Functions |
 | :--- | :--- | ---: | ---: | ---: | ---: |
 | **CloudDNS REST API** | `https://api.netcup.com` | 1 | 2 | — | — |
-| **SCP REST API** | `https://www.servercontrolpanel.de/scp-core` | 15 | 39 | — | — |
+| **SCP REST API** | `https://www.servercontrolpanel.de/scp-core` | 15 | 38 | — | — |
 | **SCP OAuth 2.0 / OIDC** | `https://www.servercontrolpanel.de/realms/scp` | — | — | 1 | — |
 | **Local Helper** | — | — | — | — | 1 (`provider::netcup::ip_version`) |
 
@@ -59,7 +59,7 @@ Asynchronous operations returning HTTP `202 Accepted` with a task payload are au
 | Endpoint | Method | Provider Object | Type | Notes |
 | :--- | :--- | :--- | :--- | :--- |
 | `/api/v1/servers` | `GET` | [`netcup_scp_servers`](../data-sources/scp_servers.md) | Data source | Supports `firewall_policy_id`, `ip`, `limit`, `name`, `offset`, `q`, `sort` query parameters. |
-| `/api/v1/servers/{serverId}` | `GET` | [`netcup_scp_server`](../data-sources/scp_server.md) | Data source | Supports `load_server_live_info`. Exposes `export_count`, `server_live_info.backup_time`, `server_live_info.vsock`, and deprecated `snapshot_count`. |
+| `/api/v1/servers/{serverId}` | `GET` | [`netcup_scp_server`](../data-sources/scp_server.md) | Data source | Supports `load_server_live_info`. Exposes `export_count`, `server_live_info.backup_time`, and `server_live_info.vsock`. |
 | `/api/v1/servers/{serverId}` | `GET`, `PATCH` | [`netcup_scp_server`](../resources/scp_server.md) | Resource | Read and in-place patch updates for server configuration (including `vsock` while powered off and write-only `root_password_wo` / `root_password_wo_version` via `ServerSetRootPasswordPatch`). |
 | `/api/v1/servers/{serverId}/logs` | `GET` | [`netcup_scp_server_logs`](../data-sources/scp_server_logs.md) | Data source | Server event logs. |
 | `/api/v1/servers/{serverId}/metrics/cpu` | `GET` | [`netcup_scp_server_metrics`](../data-sources/scp_server_metrics.md) | Data source | Set `metric = "cpu"`. |
@@ -112,8 +112,8 @@ Asynchronous operations returning HTTP `202 Accepted` with a task payload are au
 
 | Endpoint | Method | Provider Object | Type | Notes |
 | :--- | :--- | :--- | :--- | :--- |
-| `/api/v1/users/{userId}` | `GET` | [`netcup_scp_user`](../data-sources/scp_user.md) | Data source | Inspect user account details (`secure_mode` is deprecated; only `passwordless_mode` remains). |
-| `/api/v1/users/{userId}` | `GET`, `PUT` | [`netcup_scp_user`](../resources/scp_user.md) | Resource | Update-only (cannot create or delete user accounts; `secure_mode` is deprecated and not sent on `PUT`). |
+| `/api/v1/users/{userId}` | `GET` | [`netcup_scp_user`](../data-sources/scp_user.md) | Data source | Inspect user account details (`passwordless_mode`). |
+| `/api/v1/users/{userId}` | `GET`, `PUT` | [`netcup_scp_user`](../resources/scp_user.md) | Resource | Update-only (cannot create or delete user accounts). |
 | `/api/v1/users/{userId}/logs` | `GET` | [`netcup_scp_user_logs`](../data-sources/scp_user_logs.md) | Data source | User audit logs. |
 | `/api/v1/users/{userId}/firewall-policies` | `GET` | [`netcup_scp_user_firewall_policies`](../data-sources/scp_user_firewall_policies.md) | Data source | List user firewall policies. |
 | `/api/v1/users/{userId}/firewall-policies/{id}` | `GET` | [`netcup_scp_user_firewall_policy`](../data-sources/scp_user_firewall_policy.md) | Data source | Inspect one firewall policy. |
@@ -133,14 +133,13 @@ Asynchronous operations returning HTTP `202 Accepted` with a task payload are au
 | `/api/v1/users/{userId}/isos/{key}/{uploadId}` | `PUT` | [`netcup_scp_user_iso_upload`](../resources/scp_user_iso_upload.md) | Resource update / create | Complete multipart custom ISO upload with `completed_parts`. |
 | `/api/v1/users/{userId}/isos/{key}/{uploadId}/parts/{partNumber}` | `GET` | [`netcup_scp_user_iso_part`](../data-sources/scp_user_iso_part.md) | Data source | Get a presigned upload URL for a single multipart ISO upload part. |
 
-### Tasks & Maintenance
+### Tasks
 
 | Endpoint | Method | Provider Object | Type | Notes |
 | :--- | :--- | :--- | :--- | :--- |
-| `/api/v1/tasks` | `GET` | [`netcup_scp_tasks`](../data-sources/scp_tasks.md) | Data source | List background tasks (`on_rollback` is deprecated; check `state` for `ROLLBACK`). |
-| `/api/v1/tasks/{uuid}` | `GET` | [`netcup_scp_task`](../data-sources/scp_task.md) | Data source | Inspect a background task (also used internally to poll HTTP `202` operations). `on_rollback` is deprecated; check `state` for `ROLLBACK`. |
+| `/api/v1/tasks` | `GET` | [`netcup_scp_tasks`](../data-sources/scp_tasks.md) | Data source | List background tasks (check `state` for `ROLLBACK`). |
+| `/api/v1/tasks/{uuid}` | `GET` | [`netcup_scp_task`](../data-sources/scp_task.md) | Data source | Inspect a background task (also used internally to poll HTTP `202` operations). Check `state` for `ROLLBACK`. |
 | `/api/v1/tasks/{uuid}:cancel` | `PUT` | [`netcup_scp_task_action`](../resources/scp_task_action.md) | Resource action | Action name: `cancel`. |
-| `/api/v1/maintenance` | `GET` | [`netcup_scp_maintenance`](../data-sources/scp_maintenance.md) | Data source | **Deprecated** — see deprecation notice below. |
 
 ### Uncovered Utility Endpoints
 
@@ -191,17 +190,14 @@ All actions supported by [`netcup_scp_task_action`](../resources/scp_task_action
 
 ---
 
-## Deprecated Endpoints
+## Removed in v3.0.0
 
-> [!WARNING]
-> **`GET /api/v1/maintenance` (`netcup_scp_maintenance`)**
-> Netcup has deprecated `GET /api/v1/maintenance` and is removing the underlying SCP endpoint by **31.12.2026**. The `netcup_scp_maintenance` data source will be removed in a future major version of this provider.
+The following deprecated SCP endpoints and attributes were removed in `v3.0.0`:
 
-> [!NOTE]
-> **Deprecated Attributes**
-> - `netcup_scp_server` data source `snapshot_count` — replaced by `export_count` and scheduled for removal by **31.12.2026**.
-> - `netcup_scp_task` and `netcup_scp_tasks` data sources `on_rollback` — removed from the SCP `TaskInfo` and `TaskInfoMinimal` schemas; check `state` for `ROLLBACK` instead.
-> - `netcup_scp_user` resource and data source `secure_mode` — removed from the SCP `User` and `UserSave` schemas; no longer sent on updates (only `passwordless_mode` remains).
+- **`netcup_scp_maintenance` data source** (`GET /api/v1/maintenance`) — Netcup is removing the underlying SCP endpoint by **31.12.2026** with no replacement.
+- **`netcup_scp_server` data source `snapshot_count`** — replaced by `export_count` (scheduled for removal by Netcup by **31.12.2026**).
+- **`netcup_scp_task` and `netcup_scp_tasks` data sources `on_rollback`** — removed from the SCP `TaskInfo` and `TaskInfoMinimal` schemas; check `state == "ROLLBACK"` instead.
+- **`netcup_scp_user` resource and data source `secure_mode`** — removed from the SCP `User` and `UserSave` schemas; use `passwordless_mode` instead.
 
 ---
 

@@ -55,7 +55,6 @@ output "server_ipv4" {
 - `server_live_info` (Attributes) (see [below for nested schema](#nestedatt--server_live_info))
 - `site` (Attributes) (see [below for nested schema](#nestedatt--site))
 - `snapshot_allowed` (Boolean)
-- `snapshot_count` (Number, Deprecated)
 - `template` (Attributes) (see [below for nested schema](#nestedatt--template))
 
 <a id="nestedatt--ipv4addresses"></a>

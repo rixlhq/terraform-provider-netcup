@@ -282,10 +282,6 @@ func ScpServerDataSourceSchema(ctx context.Context) schema.Schema {
 			"snapshot_allowed": schema.BoolAttribute{
 				Computed: true,
 			},
-			"snapshot_count": schema.Int64Attribute{
-				Computed:           true,
-				DeprecationMessage: "Replaced by export_count and will be removed by 31.12.2026. Contains the same value as export_count.",
-			},
 			"template": schema.SingleNestedAttribute{
 				Attributes: map[string]schema.Attribute{
 					"id": schema.Int64Attribute{
@@ -325,7 +321,6 @@ type ScpServerModel struct {
 	ServerLiveInfo           ServerLiveInfoValue `tfsdk:"server_live_info"`
 	Site                     SiteValue           `tfsdk:"site"`
 	SnapshotAllowed          types.Bool          `tfsdk:"snapshot_allowed"`
-	SnapshotCount            types.Int64         `tfsdk:"snapshot_count"`
 	Template                 TemplateValue       `tfsdk:"template"`
 }
 

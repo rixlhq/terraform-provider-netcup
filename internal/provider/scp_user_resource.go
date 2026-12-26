@@ -69,12 +69,6 @@ var scpUserResourceSchema = schema.Schema{
 			Optional:            true,
 			Computed:            true,
 		},
-		"secure_mode": schema.BoolAttribute{
-			MarkdownDescription: "Whether secure mode is enabled.",
-			DeprecationMessage:  "Removed from the SCP REST API User and UserSave schemas; this attribute is no longer sent on updates and only passwordless_mode remains.",
-			Optional:            true,
-			Computed:            true,
-		},
 		"api_ip_login_restrictions": schema.StringAttribute{
 			MarkdownDescription: "Comma-separated list of IP addresses allowed for API login.",
 			Optional:            true,
@@ -126,7 +120,7 @@ var scpUserResourceSpec = scpCrudResourceSpec{
 	updateMethod:  "PUT",
 	noDelete:      true,
 	pathParams:    []string{attrUserID},
-	bodyExclude:   []string{attrUserID, "id", "username", "firstname", "lastname", "email", "company", "secure_mode"},
+	bodyExclude:   []string{attrUserID, "id", "username", "firstname", "lastname", "email", "company"},
 	importIDAttrs: []string{attrUserID},
 }
 

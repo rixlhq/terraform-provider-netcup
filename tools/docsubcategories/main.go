@@ -90,7 +90,6 @@ var (
 			"scp_user_logs":                     categoryUser,
 			"scp_task":                          categoryTasks,
 			"scp_tasks":                         categoryTasks,
-			"scp_maintenance":                   categoryTasks,
 		},
 	}
 )

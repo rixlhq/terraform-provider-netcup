@@ -56,10 +56,6 @@ func ScpTaskDataSourceSchema(ctx context.Context) schema.Schema {
 			"name": schema.StringAttribute{
 				Computed: true,
 			},
-			"on_rollback": schema.BoolAttribute{
-				Computed:           true,
-				DeprecationMessage: "Removed from the SCP TaskInfo schema; check the state attribute for \"ROLLBACK\" instead.",
-			},
 			"response_error": schema.SingleNestedAttribute{
 				Attributes: map[string]schema.Attribute{
 					"code": schema.StringAttribute{
@@ -146,7 +142,6 @@ type ScpTaskModel struct {
 	FinishedAt    types.String       `tfsdk:"finished_at"`
 	Message       types.String       `tfsdk:"message"`
 	Name          types.String       `tfsdk:"name"`
-	OnRollback    types.Bool         `tfsdk:"on_rollback"`
 	ResponseError ResponseErrorValue `tfsdk:"response_error"`
 	Result        ResultValue        `tfsdk:"result"`
 	StartedAt     types.String       `tfsdk:"started_at"`
