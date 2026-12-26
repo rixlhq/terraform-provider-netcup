@@ -1,11 +1,13 @@
 package provider
 
 import (
+	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 )
 
 var scpUserResourceSchema = schema.Schema{
@@ -46,10 +48,16 @@ var scpUserResourceSchema = schema.Schema{
 		"language": schema.StringAttribute{
 			MarkdownDescription: "Account language (`en` or `de`).",
 			Required:            true,
+			Validators: []validator.String{
+				stringvalidator.OneOf("en", "de"),
+			},
 		},
 		"time_zone": schema.StringAttribute{
 			MarkdownDescription: "Account time zone.",
 			Required:            true,
+			Validators: []validator.String{
+				stringvalidator.RegexMatches(scpNonBlankRe, scpNonBlankMsg),
+			},
 		},
 		"show_nickname": schema.BoolAttribute{
 			MarkdownDescription: "Whether to show the server nickname.",
@@ -70,6 +78,9 @@ var scpUserResourceSchema = schema.Schema{
 			MarkdownDescription: "Comma-separated list of IP addresses allowed for API login.",
 			Optional:            true,
 			Computed:            true,
+			Validators: []validator.String{
+				scpMaxLenValidator(scpMaxStringLen),
+			},
 		},
 		"password": schema.StringAttribute{
 			MarkdownDescription: "New password for the account.",
@@ -77,6 +88,9 @@ var scpUserResourceSchema = schema.Schema{
 			Sensitive:           true,
 			PlanModifiers: []planmodifier.String{
 				stringplanmodifier.RequiresReplace(),
+			},
+			Validators: []validator.String{
+				scpMaxLenValidator(scpMaxStringLen),
 			},
 		},
 		"old_password": schema.StringAttribute{
@@ -86,11 +100,17 @@ var scpUserResourceSchema = schema.Schema{
 			PlanModifiers: []planmodifier.String{
 				stringplanmodifier.RequiresReplace(),
 			},
+			Validators: []validator.String{
+				scpMaxLenValidator(scpMaxStringLen),
+			},
 		},
 		"soap_webservice_password": schema.StringAttribute{
 			MarkdownDescription: "Password for the SOAP web service.",
 			Optional:            true,
 			Sensitive:           true,
+			Validators: []validator.String{
+				scpMaxLenValidator(scpMaxStringLen),
+			},
 		},
 	},
 }

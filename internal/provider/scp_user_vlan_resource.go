@@ -5,6 +5,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 )
 
 // NewScpUserVlanResource returns an update-only resource for a user VLAN's name.
@@ -51,6 +52,9 @@ func userVlanResourceSchema() schema.Schema {
 			"name": schema.StringAttribute{
 				MarkdownDescription: "New name for the VLAN.",
 				Required:            true,
+				Validators: []validator.String{
+					scpMaxLenValidator(scpMaxStringLen),
+				},
 			},
 			"id": schema.Int64Attribute{
 				MarkdownDescription: "Terraform identifier for this VLAN.",

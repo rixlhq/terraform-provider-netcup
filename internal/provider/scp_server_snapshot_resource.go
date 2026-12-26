@@ -11,6 +11,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 )
@@ -55,6 +56,7 @@ var scpServerSnapshotSchema = schema.Schema{
 			PlanModifiers: []planmodifier.String{
 				stringplanmodifier.RequiresReplace(),
 			},
+			Validators: scpSnapshotNameValidators(),
 		},
 		"description": schema.StringAttribute{
 			Optional:    true,
@@ -62,6 +64,9 @@ var scpServerSnapshotSchema = schema.Schema{
 			Description: "Description of the snapshot.",
 			PlanModifiers: []planmodifier.String{
 				stringplanmodifier.RequiresReplace(),
+			},
+			Validators: []validator.String{
+				scpMaxLenValidator(scpMaxStringLen),
 			},
 		},
 		"disk_name": schema.StringAttribute{
