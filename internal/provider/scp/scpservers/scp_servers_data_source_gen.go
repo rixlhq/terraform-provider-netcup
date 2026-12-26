@@ -37,7 +37,7 @@ func ScpServersDataSourceSchema(ctx context.Context) schema.Schema {
 				Optional: true,
 				Computed: true,
 				Validators: []validator.Int64{
-					int64validator.Between(0, 2147483647),
+					int64validator.Between(1, 200),
 				},
 			},
 			"name": schema.StringAttribute{
