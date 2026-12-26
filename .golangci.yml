@@ -81,6 +81,10 @@ linters:
     - usetesting # Reports uses of functions with replacement inside the testing package. [auto-fix]
     - zerologlint # Detects the wrong usage of `zerolog` that a user forgets to dispatch with `Send` or `Msg`.
   settings:
+    forbidigo:
+      forbid:
+        - pattern: ^http\.DefaultClient$
+          msg: Use an explicit *http.Client with a timeout (and redirect policy where auth tokens are sent) instead of http.DefaultClient.
     funlen:
       lines: 50
       statements: 50

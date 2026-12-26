@@ -176,7 +176,8 @@ func fetchSpec(ctx context.Context, url string, timeout time.Duration) ([]byte, 
 	if err != nil {
 		return nil, fmt.Errorf("create request: %w", err)
 	}
-	resp, err := http.DefaultClient.Do(req)
+	client := &http.Client{Timeout: timeout}
+	resp, err := client.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("fetch openapi spec: %w", err)
 	}
