@@ -5,12 +5,14 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/rixlhq/terraform-provider-netcup/internal/scpclient"
 )
@@ -56,8 +58,11 @@ func (r *ScpServerInterfaceResource) Schema(_ context.Context, _ resource.Schema
 				},
 			},
 			"network_driver": schema.StringAttribute{
-				MarkdownDescription: "Network driver for this interface (e.g. virtio, e1000, rtl8139).",
+				MarkdownDescription: "Network driver for this interface (`VIRTIO`, `E1000`, `E1000E`, `RTL8139`, or `VMXNET3`).",
 				Required:            true,
+				Validators: []validator.String{
+					stringvalidator.OneOfCaseInsensitive("VIRTIO", "E1000", "E1000E", "RTL8139", "VMXNET3"),
+				},
 			},
 			"mac": schema.StringAttribute{
 				MarkdownDescription: "MAC address assigned to this interface by the SCP API.",

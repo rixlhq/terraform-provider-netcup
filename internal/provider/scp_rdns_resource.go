@@ -1,8 +1,10 @@
 package provider
 
 import (
+	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 )
 
 // NewScpRdnsResource returns a resource that manages reverse DNS entries for
@@ -19,6 +21,9 @@ func NewScpRdnsResource() resource.Resource {
 				"ip_version": schema.StringAttribute{
 					Required:    true,
 					Description: "IP version. Must be ipv4 or ipv6.",
+					Validators: []validator.String{
+						stringvalidator.OneOf("ipv4", "ipv6"),
+					},
 				},
 				"ip": schema.StringAttribute{
 					Required:    true,
@@ -27,6 +32,9 @@ func NewScpRdnsResource() resource.Resource {
 				"rdns": schema.StringAttribute{
 					Required:    true,
 					Description: "Reverse DNS hostname.",
+					Validators: []validator.String{
+						scpMaxLenValidator(),
+					},
 				},
 			},
 		},

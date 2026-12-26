@@ -6,8 +6,11 @@ import (
 	"net/url"
 	"strconv"
 
+	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
+	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	dschema "github.com/hashicorp/terraform-plugin-framework/datasource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/rixlhq/terraform-provider-netcup/internal/providerdata"
 	"github.com/rixlhq/terraform-provider-netcup/internal/scpclient"
@@ -48,10 +51,16 @@ func (d *ScpServerMetricsDataSource) Schema(ctx context.Context, req datasource.
 			"metric": dschema.StringAttribute{
 				MarkdownDescription: "Metric to query. Valid values are `cpu`, `disk`, `network` and `network_packet`.",
 				Required:            true,
+				Validators: []validator.String{
+					stringvalidator.OneOf("cpu", "disk", "network", "network_packet"),
+				},
 			},
 			"hours": dschema.Int64Attribute{
-				MarkdownDescription: "Number of hours to look back (maximum 1440).",
+				MarkdownDescription: "Number of hours to look back (1 to 1440).",
 				Optional:            true,
+				Validators: []validator.Int64{
+					int64validator.Between(1, 1440),
+				},
 			},
 			"json": dschema.StringAttribute{
 				MarkdownDescription: "Raw JSON response from the SCP metrics endpoint.",
