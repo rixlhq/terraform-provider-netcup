@@ -27,22 +27,19 @@ type openAPISpec struct {
 type openAPIOperation struct {
 	Summary     string `json:"summary"`
 	Description string `json:"description"`
-	Deprecated  bool   `json:"deprecated"`
 }
 
 const (
-	scpDir             = "internal/provider/scp"
-	openAPIURL         = "https://www.servercontrolpanel.de/scp-core/api/v1/openapi"
-	httpTimeout        = 30 * time.Second
-	methodGet          = "get"
-	deprecationMessage = "Netcup is removing the underlying SCP endpoint GET /api/v1/maintenance by 31.12.2026. This data source will be removed in a future major version."
+	scpDir      = "internal/provider/scp"
+	openAPIURL  = "https://www.servercontrolpanel.de/scp-core/api/v1/openapi"
+	httpTimeout = 30 * time.Second
+	methodGet   = "get"
 )
 
 var (
 	schemaHeaderRe = regexp.MustCompile(`(return schema\.Schema\{\n)(?:\s*DeprecationMessage:[^,\n]+,\n)?(?:\s*MarkdownDescription:[^,\n]+,\n)?(\s*)Attributes:`)
 
 	dataSourceOps = map[string]operationRef{
-		"scpmaintenance":                {path: "/api/v1/maintenance", method: methodGet},
 		"scprdnsipv4":                   {path: "/api/v1/rdns/ipv4/{ip}", method: methodGet},
 		"scprdnsipv6":                   {path: "/api/v1/rdns/ipv6/{ip}", method: methodGet},
 		"scpserver":                     {path: "/api/v1/servers/{serverId}", method: methodGet},
@@ -162,7 +159,7 @@ func updateSchemas(root string, spec openAPISpec) (int, error) {
 			continue
 		}
 
-		changed, err := patchSchemaFile(schemaFile, summary, op.Deprecated)
+		changed, err := patchSchemaFile(schemaFile, summary)
 		if err != nil {
 			return updated, err
 		}
@@ -194,7 +191,7 @@ func findSchemaFile(pkgDir string) (string, error) {
 	return matches[0], nil
 }
 
-func patchSchemaFile(path, description string, deprecated bool) (bool, error) {
+func patchSchemaFile(path, description string) (bool, error) {
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		return false, fmt.Errorf("read %s: %w", path, err)
@@ -207,11 +204,7 @@ func patchSchemaFile(path, description string, deprecated bool) (bool, error) {
 
 	prefix := content[loc[2]:loc[3]]
 	indent := content[loc[4]:loc[5]]
-	var depBlock string
-	if deprecated {
-		depBlock = fmt.Sprintf("%sDeprecationMessage: %q,\n", indent, deprecationMessage)
-	}
-	replacement := fmt.Sprintf("%s%s%sMarkdownDescription: %q,\n%sAttributes:", prefix, depBlock, indent, description, indent)
+	replacement := fmt.Sprintf("%s%sMarkdownDescription: %q,\n%sAttributes:", prefix, indent, description, indent)
 	newContent := content[:loc[0]] + replacement + content[loc[1]:]
 	formatted, err := format.Source([]byte(newContent))
 	if err != nil {

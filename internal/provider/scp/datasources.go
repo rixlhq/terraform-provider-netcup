@@ -2,7 +2,6 @@ package scp
 
 import (
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
-	"github.com/rixlhq/terraform-provider-netcup/internal/provider/scp/scpmaintenance"
 	"github.com/rixlhq/terraform-provider-netcup/internal/provider/scp/scprdnsipv4"
 	"github.com/rixlhq/terraform-provider-netcup/internal/provider/scp/scprdnsipv6"
 	"github.com/rixlhq/terraform-provider-netcup/internal/provider/scp/scpserver"
@@ -45,7 +44,6 @@ import (
 // DataSources returns all SCP data sources implemented by this provider.
 func DataSources() []func() datasource.DataSource {
 	return []func() datasource.DataSource{
-		scpmaintenance.NewScpMaintenanceDataSource,
 		scprdnsipv4.NewScpRdnsIpv4DataSource,
 		scprdnsipv6.NewScpRdnsIpv6DataSource,
 		scpserver.NewScpServerDataSource,

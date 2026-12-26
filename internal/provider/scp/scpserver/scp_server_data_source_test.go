@@ -3,7 +3,6 @@ package scpserver_test
 import (
 	"context"
 	"math/big"
-	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
@@ -18,7 +17,6 @@ var scpServerJSONBody = []byte(`{
 	"disabled": false,
 	"serverId": 123,
 	"maxCpuCount": 8,
-	"snapshotCount": 2,
 	"exportCount": 3,
 	"gpuDriverAvailable": true,
 	"ipv4Addresses": [
@@ -40,7 +38,6 @@ func TestJSONToTfValueServer(t *testing.T) {
 	assertServerString(t, obj, "name", "myserver")
 	assertServerString(t, obj, "hostname", "srv.example.com")
 	assertServerNumber(t, obj, "max_cpu_count", "8")
-	assertServerNumber(t, obj, "snapshot_count", "2")
 	assertServerNumber(t, obj, "export_count", "3")
 	assertServerBool(t, obj, "gpu_driver_available", true)
 
@@ -58,16 +55,11 @@ func TestJSONToTfValueServer(t *testing.T) {
 	}
 }
 
-func TestScpServerDataSource_SnapshotCountDeprecated(t *testing.T) {
+func TestScpServerDataSource_SnapshotCountRemoved(t *testing.T) {
 	t.Parallel()
 	s := scpserver.ScpServerDataSourceSchema(context.Background())
-	attr, ok := s.Attributes["snapshot_count"]
-	if !ok {
-		t.Fatal("snapshot_count attribute missing")
-	}
-	dep := attr.GetDeprecationMessage()
-	if !strings.Contains(dep, "export_count") || !strings.Contains(dep, "31.12.2026") {
-		t.Fatalf("unexpected deprecation message: %q", dep)
+	if _, ok := s.Attributes["snapshot_count"]; ok {
+		t.Fatal("snapshot_count attribute must be removed")
 	}
 }
 

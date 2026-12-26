@@ -82,10 +82,6 @@ func ScpTasksDataSourceSchema(ctx context.Context) schema.Schema {
 						"name": schema.StringAttribute{
 							Computed: true,
 						},
-						"on_rollback": schema.BoolAttribute{
-							Computed:           true,
-							DeprecationMessage: "Removed from the SCP TaskInfoMinimal schema; check the state attribute for \"ROLLBACK\" instead.",
-						},
 						"started_at": schema.StringAttribute{
 							Computed: true,
 						},
@@ -251,24 +247,6 @@ func (t ScpTasksType) ValueFromObject(ctx context.Context, in basetypes.ObjectVa
 			fmt.Sprintf(`name expected to be basetypes.StringValue, was: %T`, nameAttribute))
 	}
 
-	onRollbackAttribute, ok := attributes["on_rollback"]
-
-	if !ok {
-		diags.AddError(
-			"Attribute Missing",
-			`on_rollback is missing from object`)
-
-		return nil, diags
-	}
-
-	onRollbackVal, ok := onRollbackAttribute.(basetypes.BoolValue)
-
-	if !ok {
-		diags.AddError(
-			"Attribute Wrong Type",
-			fmt.Sprintf(`on_rollback expected to be basetypes.BoolValue, was: %T`, onRollbackAttribute))
-	}
-
 	startedAtAttribute, ok := attributes["started_at"]
 
 	if !ok {
@@ -350,7 +328,6 @@ func (t ScpTasksType) ValueFromObject(ctx context.Context, in basetypes.ObjectVa
 		FinishedAt:    finishedAtVal,
 		Message:       messageVal,
 		Name:          nameVal,
-		OnRollback:    onRollbackVal,
 		StartedAt:     startedAtVal,
 		State:         stateVal,
 		TaskProgress:  taskProgressVal,
@@ -494,24 +471,6 @@ func NewScpTasksValue(attributeTypes map[string]attr.Type, attributes map[string
 			fmt.Sprintf(`name expected to be basetypes.StringValue, was: %T`, nameAttribute))
 	}
 
-	onRollbackAttribute, ok := attributes["on_rollback"]
-
-	if !ok {
-		diags.AddError(
-			"Attribute Missing",
-			`on_rollback is missing from object`)
-
-		return NewScpTasksValueUnknown(), diags
-	}
-
-	onRollbackVal, ok := onRollbackAttribute.(basetypes.BoolValue)
-
-	if !ok {
-		diags.AddError(
-			"Attribute Wrong Type",
-			fmt.Sprintf(`on_rollback expected to be basetypes.BoolValue, was: %T`, onRollbackAttribute))
-	}
-
 	startedAtAttribute, ok := attributes["started_at"]
 
 	if !ok {
@@ -593,7 +552,6 @@ func NewScpTasksValue(attributeTypes map[string]attr.Type, attributes map[string
 		FinishedAt:    finishedAtVal,
 		Message:       messageVal,
 		Name:          nameVal,
-		OnRollback:    onRollbackVal,
 		StartedAt:     startedAtVal,
 		State:         stateVal,
 		TaskProgress:  taskProgressVal,
@@ -674,7 +632,6 @@ type ScpTasksValue struct {
 	FinishedAt    basetypes.StringValue `tfsdk:"finished_at"`
 	Message       basetypes.StringValue `tfsdk:"message"`
 	Name          basetypes.StringValue `tfsdk:"name"`
-	OnRollback    basetypes.BoolValue   `tfsdk:"on_rollback"`
 	StartedAt     basetypes.StringValue `tfsdk:"started_at"`
 	State         basetypes.StringValue `tfsdk:"state"`
 	TaskProgress  basetypes.ObjectValue `tfsdk:"task_progress"`
@@ -683,7 +640,7 @@ type ScpTasksValue struct {
 }
 
 func (v ScpTasksValue) ToTerraformValue(ctx context.Context) (tftypes.Value, error) {
-	attrTypes := make(map[string]tftypes.Type, 9)
+	attrTypes := make(map[string]tftypes.Type, 8)
 
 	var val tftypes.Value
 	var err error
@@ -694,7 +651,6 @@ func (v ScpTasksValue) ToTerraformValue(ctx context.Context) (tftypes.Value, err
 	attrTypes["finished_at"] = basetypes.StringType{}.TerraformType(ctx)
 	attrTypes["message"] = basetypes.StringType{}.TerraformType(ctx)
 	attrTypes["name"] = basetypes.StringType{}.TerraformType(ctx)
-	attrTypes["on_rollback"] = basetypes.BoolType{}.TerraformType(ctx)
 	attrTypes["started_at"] = basetypes.StringType{}.TerraformType(ctx)
 	attrTypes["state"] = basetypes.StringType{}.TerraformType(ctx)
 	attrTypes["task_progress"] = basetypes.ObjectType{
@@ -706,7 +662,7 @@ func (v ScpTasksValue) ToTerraformValue(ctx context.Context) (tftypes.Value, err
 
 	switch v.state {
 	case attr.ValueStateKnown:
-		vals := make(map[string]tftypes.Value, 9)
+		vals := make(map[string]tftypes.Value, 8)
 
 		val, err = v.ExecutingUser.ToTerraformValue(ctx)
 
@@ -739,14 +695,6 @@ func (v ScpTasksValue) ToTerraformValue(ctx context.Context) (tftypes.Value, err
 		}
 
 		vals["name"] = val
-
-		val, err = v.OnRollback.ToTerraformValue(ctx)
-
-		if err != nil {
-			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
-		}
-
-		vals["on_rollback"] = val
 
 		val, err = v.StartedAt.ToTerraformValue(ctx)
 
@@ -858,7 +806,6 @@ func (v ScpTasksValue) ToObjectValue(ctx context.Context) (basetypes.ObjectValue
 		"finished_at": basetypes.StringType{},
 		"message":     basetypes.StringType{},
 		"name":        basetypes.StringType{},
-		"on_rollback": basetypes.BoolType{},
 		"started_at":  basetypes.StringType{},
 		"state":       basetypes.StringType{},
 		"task_progress": basetypes.ObjectType{
@@ -882,7 +829,6 @@ func (v ScpTasksValue) ToObjectValue(ctx context.Context) (basetypes.ObjectValue
 			"finished_at":    v.FinishedAt,
 			"message":        v.Message,
 			"name":           v.Name,
-			"on_rollback":    v.OnRollback,
 			"started_at":     v.StartedAt,
 			"state":          v.State,
 			"task_progress":  taskProgress,
@@ -923,10 +869,6 @@ func (v ScpTasksValue) Equal(o attr.Value) bool {
 		return false
 	}
 
-	if !v.OnRollback.Equal(other.OnRollback) {
-		return false
-	}
-
 	if !v.StartedAt.Equal(other.StartedAt) {
 		return false
 	}
@@ -962,7 +904,6 @@ func (v ScpTasksValue) AttributeTypes(ctx context.Context) map[string]attr.Type 
 		"finished_at": basetypes.StringType{},
 		"message":     basetypes.StringType{},
 		"name":        basetypes.StringType{},
-		"on_rollback": basetypes.BoolType{},
 		"started_at":  basetypes.StringType{},
 		"state":       basetypes.StringType{},
 		"task_progress": basetypes.ObjectType{

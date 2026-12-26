@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"strings"
 	"sync"
 	"testing"
 
@@ -15,17 +14,12 @@ import (
 	"github.com/rixlhq/terraform-provider-netcup/internal/provider"
 )
 
-func TestScpUserResource_SecureModeDeprecated(t *testing.T) {
+func TestScpUserResource_SecureModeRemoved(t *testing.T) {
 	t.Parallel()
 	var resp fwresource.SchemaResponse
 	provider.NewScpUserResource().Schema(context.Background(), fwresource.SchemaRequest{}, &resp)
-	attr, ok := resp.Schema.Attributes["secure_mode"]
-	if !ok {
-		t.Fatal("secure_mode attribute missing")
-	}
-	dep := attr.GetDeprecationMessage()
-	if !strings.Contains(dep, "passwordless_mode") || !strings.Contains(dep, "Removed") {
-		t.Fatalf("unexpected deprecation message: %q", dep)
+	if _, ok := resp.Schema.Attributes["secure_mode"]; ok {
+		t.Fatal("secure_mode attribute must be removed")
 	}
 }
 
@@ -67,7 +61,7 @@ provider "netcup" {
 	})
 
 	if mock.sawSecureMode() {
-		t.Fatal("PUT /api/v1/users/{userId} must not include deprecated secureMode field")
+		t.Fatal("PUT /api/v1/users/{userId} must not include removed secureMode field")
 	}
 }
 
