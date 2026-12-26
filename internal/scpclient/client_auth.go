@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"net/http"
 	"net/url"
 	"strings"
@@ -60,7 +59,7 @@ func (c *Client) exchangeToken(ctx context.Context, refreshToken string) (tokenR
 		return tokenResponse{}, err
 	}
 	defer func() { _ = response.Body.Close() }()
-	body, err := io.ReadAll(response.Body)
+	body, err := readLimitedBody(response.Body)
 	if err != nil {
 		return tokenResponse{}, err
 	}

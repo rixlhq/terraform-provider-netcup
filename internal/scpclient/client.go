@@ -74,6 +74,8 @@ const (
 	initialBackoff   = 500 * time.Millisecond
 	taskTimeout      = 5 * time.Minute
 	taskPollInterval = 2 * time.Second
+	httpTimeout      = 30 * time.Second
+	maxResponseBytes = 16 << 20
 )
 
 // Client interacts with the netcup SCP REST API.
@@ -90,14 +92,20 @@ func New(accessToken, refreshToken, baseURL string, httpClient *http.Client) *Cl
 	if baseURL == "" {
 		baseURL = defaultBaseURL
 	}
+	var clientCopy http.Client
 	if httpClient == nil {
-		httpClient = http.DefaultClient
+		clientCopy = http.Client{Timeout: httpTimeout}
+	} else {
+		clientCopy = *httpClient
+	}
+	clientCopy.CheckRedirect = func(*http.Request, []*http.Request) error {
+		return http.ErrUseLastResponse
 	}
 	return &Client{
 		baseURL:      strings.TrimRight(baseURL, "/"),
 		accessToken:  accessToken,
 		refreshToken: refreshToken,
-		httpClient:   httpClient,
+		httpClient:   &clientCopy,
 	}
 }
 
@@ -126,11 +134,10 @@ func (c *Client) Delete(ctx context.Context, path string) ([]byte, error) {
 	return c.doWithRetry(ctx, http.MethodDelete, path, nil, nil)
 }
 
-func (c *Client) do(ctx context.Context, method, path string, query url.Values, body []byte, accessToken string) ([]byte, int, error) {
-
+func (c *Client) do(ctx context.Context, method, path string, query url.Values, body []byte, accessToken string) ([]byte, http.Header, int, error) {
 	u, err := url.Parse(c.baseURL + path)
 	if err != nil {
-		return nil, 0, err
+		return nil, nil, 0, err
 	}
 	if query != nil {
 		u.RawQuery = query.Encode()
@@ -143,7 +150,7 @@ func (c *Client) do(ctx context.Context, method, path string, query url.Values, 
 
 	req, err := http.NewRequestWithContext(ctx, method, u.String(), bodyReader)
 	if err != nil {
-		return nil, 0, err
+		return nil, nil, 0, err
 	}
 	if accessToken != "" {
 		req.Header.Set("Authorization", "Bearer "+accessToken)
@@ -160,14 +167,25 @@ func (c *Client) do(ctx context.Context, method, path string, query url.Values, 
 
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
-		return nil, 0, err
+		return nil, nil, 0, err
 	}
 	defer func() { _ = resp.Body.Close() }()
 
-	respBody, err := io.ReadAll(resp.Body)
+	respBody, err := readLimitedBody(resp.Body)
 	if err != nil {
-		return nil, resp.StatusCode, err
+		return nil, resp.Header, resp.StatusCode, err
 	}
 
-	return respBody, resp.StatusCode, nil
+	return respBody, resp.Header, resp.StatusCode, nil
+}
+
+func readLimitedBody(r io.Reader) ([]byte, error) {
+	body, err := io.ReadAll(io.LimitReader(r, maxResponseBytes+1))
+	if err != nil {
+		return nil, err
+	}
+	if len(body) > maxResponseBytes {
+		return nil, fmt.Errorf("response body exceeds %d byte limit", maxResponseBytes)
+	}
+	return body, nil
 }
