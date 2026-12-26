@@ -93,7 +93,7 @@ func (d *ScpServerMetricsDataSource) Read(ctx context.Context, req datasource.Re
 	}
 
 	if d.client == nil {
-		resp.Diagnostics.AddError("Missing SCP Client", "The netcup provider must be configured with scp_access_token to use this data source.")
+		resp.Diagnostics.AddError("Missing SCP Client", "The netcup provider must be configured with scp_access_token or scp_refresh_token to use this data source.")
 		return
 	}
 

@@ -4,13 +4,16 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/url"
 	"time"
 
+	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/mapplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/rixlhq/terraform-provider-netcup/internal/providerdata"
 	"github.com/rixlhq/terraform-provider-netcup/internal/scpclient"
@@ -54,6 +57,9 @@ func (r *ScpTaskActionResource) Schema(ctx context.Context, req resource.SchemaR
 			"action": schema.StringAttribute{
 				Required:            true,
 				MarkdownDescription: "Action to execute. Supported: `cancel`.",
+				Validators: []validator.String{
+					stringvalidator.OneOf("cancel"),
+				},
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.RequiresReplace(),
 				},
@@ -130,12 +136,12 @@ func (r *ScpTaskActionResource) Delete(ctx context.Context, req resource.DeleteR
 
 func (r *ScpTaskActionResource) execute(ctx context.Context, data *ScpTaskActionResourceModel) error {
 	if r.client == nil {
-		return errors.New("configure the provider with scp_access_token to use this resource")
+		return errors.New("configure the provider with scp_access_token or scp_refresh_token to use this resource")
 	}
 
 	switch data.Action.ValueString() {
 	case "cancel":
-		path := fmt.Sprintf("/api/v1/tasks/%s:cancel", data.TaskUuid.ValueString())
+		path := fmt.Sprintf("/api/v1/tasks/%s:cancel", url.PathEscape(data.TaskUuid.ValueString()))
 		if _, err := r.client.Put(ctx, path, nil); err != nil {
 			return err
 		}

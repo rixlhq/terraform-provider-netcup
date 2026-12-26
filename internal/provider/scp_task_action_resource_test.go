@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -49,6 +50,28 @@ resource "netcup_scp_task_action" "test" {
 					resource.TestCheckResourceAttr("netcup_scp_task_action.test", "triggers.run", "second"),
 					resource.TestCheckResourceAttrSet("netcup_scp_task_action.test", "id"),
 				),
+			},
+		},
+	})
+}
+
+func TestAccScpTaskAction_invalidAction(t *testing.T) {
+	resource.Test(t, resource.TestCase{
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: `
+provider "netcup" {
+  scp_access_token = "mock-token"
+}
+
+resource "netcup_scp_task_action" "bad" {
+  task_uuid = "task-1"
+  action    = "restart"
+}
+`,
+				PlanOnly:    true,
+				ExpectError: regexp.MustCompile(`Invalid Attribute Value Match`),
 			},
 		},
 	})

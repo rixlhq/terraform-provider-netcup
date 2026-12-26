@@ -92,6 +92,7 @@ type scpServerMock struct {
 	coresPerSock  int64
 	backupTime    string
 	state         string
+	notFound      bool
 	rootPasswords []string
 }
 
@@ -175,6 +176,11 @@ func (m *scpServerMock) handleGet(w http.ResponseWriter, r *http.Request) {
 	}
 
 	m.mu.Lock()
+	if m.notFound {
+		m.mu.Unlock()
+		http.NotFound(w, r)
+		return
+	}
 	resp := map[string]any{
 		"name":           "test-server",
 		"hostname":       m.hostname,

@@ -99,7 +99,7 @@ func (r *ScpServerActionResource) Delete(ctx context.Context, req resource.Delet
 
 func (r *ScpServerActionResource) execute(ctx context.Context, data *ScpServerActionResourceModel) error {
 	if r.client == nil {
-		return errors.New("configure the provider with scp_access_token to use this resource")
+		return errors.New("configure the provider with scp_access_token or scp_refresh_token to use this resource")
 	}
 
 	args := mapStringMap(data.Arguments)
