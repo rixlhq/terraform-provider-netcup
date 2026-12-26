@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework/providerserver"
@@ -56,6 +57,54 @@ resource "netcup_scp_rdns" "test" {
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttr("netcup_scp_rdns.test", "rdns", "updated.example.com"),
 				),
+			},
+		},
+	})
+}
+
+func TestAccScpRdns_validation(t *testing.T) {
+	server := newSCPMockServer(t)
+	defer server.Close()
+
+	providerConfig := fmt.Sprintf(`
+provider "netcup" {
+  scp_access_token = "mock-token"
+  scp_base_url     = "%s/scp-core"
+}
+`, server.URL)
+
+	resource.Test(t, resource.TestCase{
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: providerConfig + `
+resource "netcup_scp_rdns" "bad_v4" {
+  ip_version = "ipv4"
+  ip         = "2001:db8::10"
+  rdns       = "host.example.com"
+}
+`,
+				ExpectError: regexp.MustCompile(`must be a valid IPv4 address`),
+			},
+			{
+				Config: providerConfig + `
+resource "netcup_scp_rdns" "bad_v6" {
+  ip_version = "ipv6"
+  ip         = "192.0.2.10"
+  rdns       = "host.example.com"
+}
+`,
+				ExpectError: regexp.MustCompile(`must be a valid IPv6 address`),
+			},
+			{
+				Config: providerConfig + `
+resource "netcup_scp_rdns" "bad_rdns" {
+  ip_version = "ipv4"
+  ip         = "192.0.2.10"
+  rdns       = "-bad.example.com"
+}
+`,
+				ExpectError: regexp.MustCompile(`must not start or end with a hyphen`),
 			},
 		},
 	})
