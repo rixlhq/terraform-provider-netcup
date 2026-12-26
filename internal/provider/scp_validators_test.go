@@ -46,6 +46,7 @@ func checkMaxLenCases(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			attr := resourceStringAttr(t, tc.res, tc.attr)
 			assertStringValidatorCases(t, tc.attr, attr.Validators, tc.valid, tc.bad)
 		})

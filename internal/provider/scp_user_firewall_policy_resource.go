@@ -17,7 +17,7 @@ var scpUserFirewallPolicyRulesAttributes = map[string]schema.Attribute{
 		Computed:    true,
 		Description: "Rule description.",
 		Validators: []validator.String{
-			scpMaxLenValidator(scpMaxStringLen),
+			scpMaxLenValidator(),
 		},
 	},
 	"destination_ports": schema.StringAttribute{
@@ -65,7 +65,7 @@ var scpUserFirewallPolicySchema = schema.Schema{
 			Computed:    true,
 			Description: "Policy description.",
 			Validators: []validator.String{
-				scpMaxLenValidator(scpMaxStringLen),
+				scpMaxLenValidator(),
 			},
 		},
 		"id": schema.Int64Attribute{

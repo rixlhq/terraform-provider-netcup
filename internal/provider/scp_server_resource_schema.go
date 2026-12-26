@@ -29,7 +29,7 @@ var scpServerResourceSchema = schema.Schema{
 			Computed:    true,
 			Description: "User-defined nickname for the server.",
 			Validators: []validator.String{
-				scpMaxLenValidator(scpMaxStringLen),
+				scpMaxLenValidator(),
 			},
 		},
 		"autostart": schema.BoolAttribute{

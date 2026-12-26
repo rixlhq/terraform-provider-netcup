@@ -79,7 +79,7 @@ var scpUserResourceSchema = schema.Schema{
 			Optional:            true,
 			Computed:            true,
 			Validators: []validator.String{
-				scpMaxLenValidator(scpMaxStringLen),
+				scpMaxLenValidator(),
 			},
 		},
 		"password": schema.StringAttribute{
@@ -90,7 +90,7 @@ var scpUserResourceSchema = schema.Schema{
 				stringplanmodifier.RequiresReplace(),
 			},
 			Validators: []validator.String{
-				scpMaxLenValidator(scpMaxStringLen),
+				scpMaxLenValidator(),
 			},
 		},
 		"old_password": schema.StringAttribute{
@@ -101,7 +101,7 @@ var scpUserResourceSchema = schema.Schema{
 				stringplanmodifier.RequiresReplace(),
 			},
 			Validators: []validator.String{
-				scpMaxLenValidator(scpMaxStringLen),
+				scpMaxLenValidator(),
 			},
 		},
 		"soap_webservice_password": schema.StringAttribute{
@@ -109,7 +109,7 @@ var scpUserResourceSchema = schema.Schema{
 			Optional:            true,
 			Sensitive:           true,
 			Validators: []validator.String{
-				scpMaxLenValidator(scpMaxStringLen),
+				scpMaxLenValidator(),
 			},
 		},
 	},

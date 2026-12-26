@@ -66,7 +66,7 @@ var scpServerSnapshotSchema = schema.Schema{
 				stringplanmodifier.RequiresReplace(),
 			},
 			Validators: []validator.String{
-				scpMaxLenValidator(scpMaxStringLen),
+				scpMaxLenValidator(),
 			},
 		},
 		"disk_name": schema.StringAttribute{

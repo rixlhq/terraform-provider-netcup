@@ -53,7 +53,7 @@ func userVlanResourceSchema() schema.Schema {
 				MarkdownDescription: "New name for the VLAN.",
 				Required:            true,
 				Validators: []validator.String{
-					scpMaxLenValidator(scpMaxStringLen),
+					scpMaxLenValidator(),
 				},
 			},
 			"id": schema.Int64Attribute{
