@@ -108,7 +108,8 @@ func loadOpenAPI(ctx context.Context, url string) (openAPISpec, error) {
 		return spec, fmt.Errorf("create request: %w", err)
 	}
 
-	resp, err := http.DefaultClient.Do(req)
+	client := &http.Client{Timeout: httpTimeout}
+	resp, err := client.Do(req)
 	if err != nil {
 		return spec, fmt.Errorf("fetch openapi spec: %w", err)
 	}
