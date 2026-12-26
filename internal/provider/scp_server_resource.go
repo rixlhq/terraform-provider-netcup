@@ -34,22 +34,24 @@ type ScpServerResource struct {
 }
 
 type ScpServerResourceModel struct {
-	ServerId           types.Int64  `tfsdk:"server_id"`
-	Hostname           types.String `tfsdk:"hostname"`
-	Nickname           types.String `tfsdk:"nickname"`
-	Autostart          types.Bool   `tfsdk:"autostart"`
-	Uefi               types.Bool   `tfsdk:"uefi"`
-	Vsock              types.Bool   `tfsdk:"vsock"`
-	Bootorder          types.List   `tfsdk:"bootorder"`
-	OsOptimization     types.String `tfsdk:"os_optimization"`
-	KeyboardLayout     types.String `tfsdk:"keyboard_layout"`
-	CpuTopology        types.Object `tfsdk:"cpu_topology"`
-	BackupTime         types.String `tfsdk:"backup_time"`
-	State              types.String `tfsdk:"state"`
-	Name               types.String `tfsdk:"name"`
-	Disabled           types.Bool   `tfsdk:"disabled"`
-	RescueSystemActive types.Bool   `tfsdk:"rescue_system_active"`
-	SnapshotAllowed    types.Bool   `tfsdk:"snapshot_allowed"`
+	ServerId              types.Int64  `tfsdk:"server_id"`
+	Hostname              types.String `tfsdk:"hostname"`
+	Nickname              types.String `tfsdk:"nickname"`
+	Autostart             types.Bool   `tfsdk:"autostart"`
+	Uefi                  types.Bool   `tfsdk:"uefi"`
+	Vsock                 types.Bool   `tfsdk:"vsock"`
+	Bootorder             types.List   `tfsdk:"bootorder"`
+	OsOptimization        types.String `tfsdk:"os_optimization"`
+	KeyboardLayout        types.String `tfsdk:"keyboard_layout"`
+	CpuTopology           types.Object `tfsdk:"cpu_topology"`
+	BackupTime            types.String `tfsdk:"backup_time"`
+	State                 types.String `tfsdk:"state"`
+	Name                  types.String `tfsdk:"name"`
+	Disabled              types.Bool   `tfsdk:"disabled"`
+	RescueSystemActive    types.Bool   `tfsdk:"rescue_system_active"`
+	SnapshotAllowed       types.Bool   `tfsdk:"snapshot_allowed"`
+	RootPasswordWo        types.String `tfsdk:"root_password_wo"`
+	RootPasswordWoVersion types.Int64  `tfsdk:"root_password_wo_version"`
 }
 
 func (r *ScpServerResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -73,8 +75,9 @@ func (r *ScpServerResource) Configure(ctx context.Context, req resource.Configur
 }
 
 func (r *ScpServerResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
-	var plan ScpServerResourceModel
+	var plan, config ScpServerResourceModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
+	resp.Diagnostics.Append(req.Config.Get(ctx, &config)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -97,7 +100,7 @@ func (r *ScpServerResource) Create(ctx context.Context, req resource.CreateReque
 		return
 	}
 
-	if err := r.applyPatches(ctx, plan, current, plan.ServerId.ValueInt64()); err != nil {
+	if err := r.applyPatches(ctx, plan, current, config.RootPasswordWo, plan.ServerId.ValueInt64()); err != nil {
 		resp.Diagnostics.AddError("SCP API Error", err.Error())
 		return
 	}
@@ -108,6 +111,7 @@ func (r *ScpServerResource) Create(ctx context.Context, req resource.CreateReque
 		return
 	}
 	resp.State.Raw = tfVal
+	resp.Diagnostics.Append(setRootPasswordVersionState(ctx, &resp.State, plan.RootPasswordWoVersion)...)
 }
 
 func (r *ScpServerResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
@@ -123,17 +127,19 @@ func (r *ScpServerResource) Read(ctx context.Context, req resource.ReadRequest, 
 		return
 	}
 	resp.State.Raw = tfVal
+	resp.Diagnostics.Append(setRootPasswordVersionState(ctx, &resp.State, state.RootPasswordWoVersion)...)
 }
 
 func (r *ScpServerResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
-	var plan, state ScpServerResourceModel
+	var plan, state, config ScpServerResourceModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
 	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+	resp.Diagnostics.Append(req.Config.Get(ctx, &config)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
-	if err := r.applyPatches(ctx, plan, state, plan.ServerId.ValueInt64()); err != nil {
+	if err := r.applyPatches(ctx, plan, state, config.RootPasswordWo, plan.ServerId.ValueInt64()); err != nil {
 		resp.Diagnostics.AddError("SCP API Error", err.Error())
 		return
 	}
@@ -144,6 +150,7 @@ func (r *ScpServerResource) Update(ctx context.Context, req resource.UpdateReque
 		return
 	}
 	resp.State.Raw = tfVal
+	resp.Diagnostics.Append(setRootPasswordVersionState(ctx, &resp.State, plan.RootPasswordWoVersion)...)
 }
 
 func (r *ScpServerResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
@@ -226,8 +233,11 @@ func flattenServerJSON(serverID int64, v any) (map[string]any, error) {
 	return flat, nil
 }
 
-func (r *ScpServerResource) applyPatches(ctx context.Context, plan, state ScpServerResourceModel, serverID int64) error {
+func (r *ScpServerResource) applyPatches(ctx context.Context, plan, state ScpServerResourceModel, rootPassword types.String, serverID int64) error {
 	patches := buildServerPatches(plan, state)
+	if pwPatch := buildRootPasswordPatch(rootPassword, plan.RootPasswordWoVersion, state.RootPasswordWoVersion); pwPatch != nil {
+		patches = append(patches, pwPatch)
+	}
 
 	path := fmt.Sprintf("/api/v1/servers/%d", serverID)
 	for _, body := range patches {
