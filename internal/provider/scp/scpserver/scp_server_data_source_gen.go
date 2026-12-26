@@ -28,6 +28,9 @@ func ScpServerDataSourceSchema(ctx context.Context) schema.Schema {
 			"disks_available_space_in_mi_b": schema.Int64Attribute{
 				Computed: true,
 			},
+			"export_count": schema.Int64Attribute{
+				Computed: true,
+			},
 			"gpu_driver_available": schema.BoolAttribute{
 				Computed: true,
 			},
@@ -111,6 +114,10 @@ func ScpServerDataSourceSchema(ctx context.Context) schema.Schema {
 				Attributes: map[string]schema.Attribute{
 					"autostart": schema.BoolAttribute{
 						Computed: true,
+					},
+					"backup_time": schema.StringAttribute{
+						Computed:    true,
+						Description: "Daily backup start time as local time with UTC offset (HH:mm:ss+HH:mm). Default: 00:00:00+00:00.",
 					},
 					"bootorder": schema.ListAttribute{
 						ElementType: types.StringType,
@@ -276,7 +283,8 @@ func ScpServerDataSourceSchema(ctx context.Context) schema.Schema {
 				Computed: true,
 			},
 			"snapshot_count": schema.Int64Attribute{
-				Computed: true,
+				Computed:           true,
+				DeprecationMessage: "Replaced by export_count and will be removed by 31.12.2026. Contains the same value as export_count.",
 			},
 			"template": schema.SingleNestedAttribute{
 				Attributes: map[string]schema.Attribute{
@@ -302,6 +310,7 @@ type ScpServerModel struct {
 	Architecture             types.String        `tfsdk:"architecture"`
 	Disabled                 types.Bool          `tfsdk:"disabled"`
 	DisksAvailableSpaceInMiB types.Int64         `tfsdk:"disks_available_space_in_mi_b"`
+	ExportCount              types.Int64         `tfsdk:"export_count"`
 	GpuDriverAvailable       types.Bool          `tfsdk:"gpu_driver_available"`
 	Hostname                 types.String        `tfsdk:"hostname"`
 	Id                       types.Int64         `tfsdk:"id"`
@@ -1396,6 +1405,24 @@ func (t ServerLiveInfoType) ValueFromObject(ctx context.Context, in basetypes.Ob
 			fmt.Sprintf(`autostart expected to be basetypes.BoolValue, was: %T`, autostartAttribute))
 	}
 
+	backupTimeAttribute, ok := attributes["backup_time"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`backup_time is missing from object`)
+
+		return nil, diags
+	}
+
+	backupTimeVal, ok := backupTimeAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`backup_time expected to be basetypes.StringValue, was: %T`, backupTimeAttribute))
+	}
+
 	bootorderAttribute, ok := attributes["bootorder"]
 
 	if !ok {
@@ -1798,6 +1825,7 @@ func (t ServerLiveInfoType) ValueFromObject(ctx context.Context, in basetypes.Ob
 
 	return ServerLiveInfoValue{
 		Autostart:                   autostartVal,
+		BackupTime:                  backupTimeVal,
 		Bootorder:                   bootorderVal,
 		CloudinitAttached:           cloudinitAttachedVal,
 		ConfigChanged:               configChangedVal,
@@ -1905,6 +1933,24 @@ func NewServerLiveInfoValue(attributeTypes map[string]attr.Type, attributes map[
 			fmt.Sprintf(`autostart expected to be basetypes.BoolValue, was: %T`, autostartAttribute))
 	}
 
+	backupTimeAttribute, ok := attributes["backup_time"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`backup_time is missing from object`)
+
+		return NewServerLiveInfoValueUnknown(), diags
+	}
+
+	backupTimeVal, ok := backupTimeAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`backup_time expected to be basetypes.StringValue, was: %T`, backupTimeAttribute))
+	}
+
 	bootorderAttribute, ok := attributes["bootorder"]
 
 	if !ok {
@@ -2307,6 +2353,7 @@ func NewServerLiveInfoValue(attributeTypes map[string]attr.Type, attributes map[
 
 	return ServerLiveInfoValue{
 		Autostart:                   autostartVal,
+		BackupTime:                  backupTimeVal,
 		Bootorder:                   bootorderVal,
 		CloudinitAttached:           cloudinitAttachedVal,
 		ConfigChanged:               configChangedVal,
@@ -2402,6 +2449,7 @@ var _ basetypes.ObjectValuable = ServerLiveInfoValue{}
 
 type ServerLiveInfoValue struct {
 	Autostart                   basetypes.BoolValue   `tfsdk:"autostart"`
+	BackupTime                  basetypes.StringValue `tfsdk:"backup_time"`
 	Bootorder                   basetypes.ListValue   `tfsdk:"bootorder"`
 	CloudinitAttached           basetypes.BoolValue   `tfsdk:"cloudinit_attached"`
 	ConfigChanged               basetypes.BoolValue   `tfsdk:"config_changed"`
@@ -2428,12 +2476,13 @@ type ServerLiveInfoValue struct {
 }
 
 func (v ServerLiveInfoValue) ToTerraformValue(ctx context.Context) (tftypes.Value, error) {
-	attrTypes := make(map[string]tftypes.Type, 23)
+	attrTypes := make(map[string]tftypes.Type, 24)
 
 	var val tftypes.Value
 	var err error
 
 	attrTypes["autostart"] = basetypes.BoolType{}.TerraformType(ctx)
+	attrTypes["backup_time"] = basetypes.StringType{}.TerraformType(ctx)
 	attrTypes["bootorder"] = basetypes.ListType{
 		ElemType: types.StringType,
 	}.TerraformType(ctx)
@@ -2467,7 +2516,7 @@ func (v ServerLiveInfoValue) ToTerraformValue(ctx context.Context) (tftypes.Valu
 
 	switch v.state {
 	case attr.ValueStateKnown:
-		vals := make(map[string]tftypes.Value, 23)
+		vals := make(map[string]tftypes.Value, 24)
 
 		val, err = v.Autostart.ToTerraformValue(ctx)
 
@@ -2476,6 +2525,14 @@ func (v ServerLiveInfoValue) ToTerraformValue(ctx context.Context) (tftypes.Valu
 		}
 
 		vals["autostart"] = val
+
+		val, err = v.BackupTime.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["backup_time"] = val
 
 		val, err = v.Bootorder.ToTerraformValue(ctx)
 
@@ -2754,7 +2811,8 @@ func (v ServerLiveInfoValue) ToObjectValue(ctx context.Context) (basetypes.Objec
 
 	if diags.HasError() {
 		return types.ObjectUnknown(map[string]attr.Type{
-			"autostart": basetypes.BoolType{},
+			"autostart":   basetypes.BoolType{},
+			"backup_time": basetypes.StringType{},
 			"bootorder": basetypes.ListType{
 				ElemType: types.StringType,
 			},
@@ -2787,7 +2845,8 @@ func (v ServerLiveInfoValue) ToObjectValue(ctx context.Context) (basetypes.Objec
 	}
 
 	attributeTypes := map[string]attr.Type{
-		"autostart": basetypes.BoolType{},
+		"autostart":   basetypes.BoolType{},
+		"backup_time": basetypes.StringType{},
 		"bootorder": basetypes.ListType{
 			ElemType: types.StringType,
 		},
@@ -2830,6 +2889,7 @@ func (v ServerLiveInfoValue) ToObjectValue(ctx context.Context) (basetypes.Objec
 		attributeTypes,
 		map[string]attr.Value{
 			"autostart":                     v.Autostart,
+			"backup_time":                   v.BackupTime,
 			"bootorder":                     bootorderVal,
 			"cloudinit_attached":            v.CloudinitAttached,
 			"config_changed":                v.ConfigChanged,
@@ -2873,6 +2933,10 @@ func (v ServerLiveInfoValue) Equal(o attr.Value) bool {
 	}
 
 	if !v.Autostart.Equal(other.Autostart) {
+		return false
+	}
+
+	if !v.BackupTime.Equal(other.BackupTime) {
 		return false
 	}
 
@@ -2977,7 +3041,8 @@ func (v ServerLiveInfoValue) Type(ctx context.Context) attr.Type {
 
 func (v ServerLiveInfoValue) AttributeTypes(ctx context.Context) map[string]attr.Type {
 	return map[string]attr.Type{
-		"autostart": basetypes.BoolType{},
+		"autostart":   basetypes.BoolType{},
+		"backup_time": basetypes.StringType{},
 		"bootorder": basetypes.ListType{
 			ElemType: types.StringType,
 		},
