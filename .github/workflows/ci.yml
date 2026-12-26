@@ -40,7 +40,9 @@ jobs:
               version: latest
               only-new-issues: true
           - name: Test
-            run: go test ./...
+            env:
+              TF_ACC: "1"
+            run: go test -race -timeout=10m ./...
           - name: Build
             run: CGO_ENABLED=0 go build -o ./build/terraform-provider-netcup .
           - name: Check docs and examples
