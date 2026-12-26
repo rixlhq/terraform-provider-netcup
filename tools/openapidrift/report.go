@@ -32,6 +32,7 @@ func summaryLine(report DriftReport) string {
 func renderMarkdown(report DriftReport) string {
 	var b strings.Builder
 	b.WriteString(reportMarker + "\n")
+	fmt.Fprintf(&b, "<!-- openapi-drift-fingerprint:%s -->\n", reportFingerprint(report))
 	b.WriteString("## Netcup SCP OpenAPI Drift Report\n\n")
 	fmt.Fprintf(&b, "- **Live spec version:** `%s`\n", displayVersion(report.LiveVersion))
 	if report.BaselineVersion != "" {

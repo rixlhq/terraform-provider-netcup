@@ -164,7 +164,7 @@ func sanitizeOutputValue(value string) string {
 }
 
 func reportFingerprint(report DriftReport) string {
-	sum := sha256.Sum256([]byte(report.normalizedLive))
+	sum := sha256.Sum256([]byte(report.normalizedBase + "\n" + report.normalizedLive))
 	return hex.EncodeToString(sum[:])[:12]
 }
 

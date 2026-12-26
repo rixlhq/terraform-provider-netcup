@@ -23,6 +23,7 @@ type DriftReport struct {
 
 	OtherChanges []string
 
+	normalizedBase string
 	normalizedLive string
 }
 
@@ -85,6 +86,7 @@ func diffSpecs(baselineRaw, liveRaw []byte) (DriftReport, error) {
 	report := DriftReport{
 		BaselineVersion: baseVersion,
 		LiveVersion:     liveVersion,
+		normalizedBase:  string(baseNorm),
 		normalizedLive:  string(liveNorm),
 	}
 	if bytes.Equal(baseNorm, liveNorm) {
