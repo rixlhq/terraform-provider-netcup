@@ -3,6 +3,7 @@ package scpserver_test
 import (
 	"context"
 	"math/big"
+	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
@@ -18,6 +19,7 @@ var scpServerJSONBody = []byte(`{
 	"serverId": 123,
 	"maxCpuCount": 8,
 	"snapshotCount": 2,
+	"exportCount": 3,
 	"gpuDriverAvailable": true,
 	"ipv4Addresses": [
 		{"id": 1, "ip": "1.2.3.4", "gateway": "1.2.3.1", "netmask": "255.255.255.0", "broadcast": "1.2.3.255"}
@@ -26,7 +28,8 @@ var scpServerJSONBody = []byte(`{
 		"state": "RUNNING",
 		"disks": [],
 		"cpuUsageInPercent": 12.5,
-		"vsock": true
+		"vsock": true,
+		"backupTime": "01:30:00+02:00"
 	}
 }`)
 
@@ -38,6 +41,7 @@ func TestJSONToTfValueServer(t *testing.T) {
 	assertServerString(t, obj, "hostname", "srv.example.com")
 	assertServerNumber(t, obj, "max_cpu_count", "8")
 	assertServerNumber(t, obj, "snapshot_count", "2")
+	assertServerNumber(t, obj, "export_count", "3")
 	assertServerBool(t, obj, "gpu_driver_available", true)
 
 	var liveInfo map[string]tftypes.Value
@@ -46,10 +50,24 @@ func TestJSONToTfValueServer(t *testing.T) {
 	}
 	assertServerString(t, liveInfo, "state", "RUNNING")
 	assertServerBool(t, liveInfo, "vsock", true)
+	assertServerString(t, liveInfo, "backup_time", "01:30:00+02:00")
 
 	var ipv4 []tftypes.Value
 	if err := obj["ipv4addresses"].As(&ipv4); err != nil || len(ipv4) != 1 {
 		t.Fatalf("expected one ipv4address, got %d (%v)", len(ipv4), err)
+	}
+}
+
+func TestScpServerDataSource_SnapshotCountDeprecated(t *testing.T) {
+	t.Parallel()
+	s := scpserver.ScpServerDataSourceSchema(context.Background())
+	attr, ok := s.Attributes["snapshot_count"]
+	if !ok {
+		t.Fatal("snapshot_count attribute missing")
+	}
+	dep := attr.GetDeprecationMessage()
+	if !strings.Contains(dep, "export_count") || !strings.Contains(dep, "31.12.2026") {
+		t.Fatalf("unexpected deprecation message: %q", dep)
 	}
 }
 
