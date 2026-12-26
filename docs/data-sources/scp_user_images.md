@@ -45,3 +45,4 @@ Read-Only:
 - `key` (String)
 - `last_modified` (String)
 - `size_in_b` (Number)
+- `type` (String) Object type (`DISK`, `SNAPSHOT`, `BACKUP`, or `MANUAL`).

@@ -103,17 +103,17 @@ Asynchronous operations returning HTTP `202 Accepted` with a task payload are au
 | `/api/v1/users/{userId}/vlans` | `GET` | [`netcup_scp_user_vlans`](../data-sources/scp_user_vlans.md) | Data source | List user VLANs. |
 | `/api/v1/users/{userId}/vlans/{vlanId}` | `GET` | [`netcup_scp_user_vlan`](../data-sources/scp_user_vlan.md) | Data source | Inspect a single user VLAN. |
 | `/api/v1/users/{userId}/vlans/{vlanId}` | `GET`, `PUT` | [`netcup_scp_user_vlan`](../resources/scp_user_vlan.md) | Resource | Update-only (renames an existing VLAN; cannot create or delete). |
-| `/api/v1/users/{userId}/failoverips/v4` | `GET` | [`netcup_scp_user_failoverips_v4`](../data-sources/scp_user_failoverips_v4.md) | Data source | List IPv4 failover IPs. |
+| `/api/v1/users/{userId}/failoverips/v4` | `GET` | [`netcup_scp_user_failoverips_v4`](../data-sources/scp_user_failoverips_v4.md) | Data source | List IPv4 failover IPs (supports `ip`, `limit`, `offset`, and `server_id`). |
 | `/api/v1/users/{userId}/failoverips/v4/{failoverIpId}` | `PATCH` | [`netcup_scp_failover_ip_v4`](../resources/scp_failover_ip_v4.md) | Resource | Routes an existing IPv4 failover IP to `server_id` (update-only). Reads from list endpoint. |
-| `/api/v1/users/{userId}/failoverips/v6` | `GET` | [`netcup_scp_user_failoverips_v6`](../data-sources/scp_user_failoverips_v6.md) | Data source | List IPv6 failover IPs. |
+| `/api/v1/users/{userId}/failoverips/v6` | `GET` | [`netcup_scp_user_failoverips_v6`](../data-sources/scp_user_failoverips_v6.md) | Data source | List IPv6 failover IPs (supports `ip`, `limit`, `offset`, and `server_id`). |
 | `/api/v1/users/{userId}/failoverips/v6/{failoverIpId}` | `PATCH` | [`netcup_scp_failover_ip_v6`](../resources/scp_failover_ip_v6.md) | Resource | Routes an existing IPv6 failover IP to `server_id` (update-only). Reads from list endpoint. |
 
 ### User Account, Firewall Policies, SSH Keys, Custom Images & ISOs
 
 | Endpoint | Method | Provider Object | Type | Notes |
 | :--- | :--- | :--- | :--- | :--- |
-| `/api/v1/users/{userId}` | `GET` | [`netcup_scp_user`](../data-sources/scp_user.md) | Data source | Inspect user account details. |
-| `/api/v1/users/{userId}` | `GET`, `PUT` | [`netcup_scp_user`](../resources/scp_user.md) | Resource | Update-only (cannot create or delete user accounts). |
+| `/api/v1/users/{userId}` | `GET` | [`netcup_scp_user`](../data-sources/scp_user.md) | Data source | Inspect user account details (`secure_mode` is deprecated; only `passwordless_mode` remains). |
+| `/api/v1/users/{userId}` | `GET`, `PUT` | [`netcup_scp_user`](../resources/scp_user.md) | Resource | Update-only (cannot create or delete user accounts; `secure_mode` is deprecated and not sent on `PUT`). |
 | `/api/v1/users/{userId}/logs` | `GET` | [`netcup_scp_user_logs`](../data-sources/scp_user_logs.md) | Data source | User audit logs. |
 | `/api/v1/users/{userId}/firewall-policies` | `GET` | [`netcup_scp_user_firewall_policies`](../data-sources/scp_user_firewall_policies.md) | Data source | List user firewall policies. |
 | `/api/v1/users/{userId}/firewall-policies/{id}` | `GET` | [`netcup_scp_user_firewall_policy`](../data-sources/scp_user_firewall_policy.md) | Data source | Inspect one firewall policy. |
@@ -122,10 +122,10 @@ Asynchronous operations returning HTTP `202 Accepted` with a task payload are au
 | `/api/v1/users/{userId}/ssh-keys` | `GET` | [`netcup_scp_user_ssh_keys`](../data-sources/scp_user_ssh_keys.md) | Data source | List user SSH keys. |
 | `/api/v1/users/{userId}/ssh-keys` | `GET`, `POST` | [`netcup_scp_user_ssh_key`](../resources/scp_user_ssh_key.md) | Resource create / read | Reads back from list endpoint. |
 | `/api/v1/users/{userId}/ssh-keys/{id}` | `DELETE` | [`netcup_scp_user_ssh_key`](../resources/scp_user_ssh_key.md) | Resource delete | SSH keys are immutable; changes force replacement. |
-| `/api/v1/users/{userId}/images` | `GET` | [`netcup_scp_user_images`](../data-sources/scp_user_images.md) | Data source | List custom user disk images. |
+| `/api/v1/users/{userId}/images` | `GET` | [`netcup_scp_user_images`](../data-sources/scp_user_images.md) | Data source | List custom user disk images (includes object `type`). |
 | `/api/v1/users/{userId}/images/{key}` | `GET` | [`netcup_scp_user_image`](../data-sources/scp_user_image.md) | Data source | Inspect a custom user disk image (`POST` prepare upload and `DELETE` are not covered). |
 | `/api/v1/users/{userId}/images/{key}/{uploadId}/parts/{partNumber}` | `GET` | [`netcup_scp_user_image_part`](../data-sources/scp_user_image_part.md) | Data source | Inspect a multipart image upload part (`PUT /api/v1/users/{userId}/images/{key}/{uploadId}` complete upload is not covered). |
-| `/api/v1/users/{userId}/isos` | `GET` | [`netcup_scp_user_isos`](../data-sources/scp_user_isos.md) | Data source | List custom user ISO files. |
+| `/api/v1/users/{userId}/isos` | `GET` | [`netcup_scp_user_isos`](../data-sources/scp_user_isos.md) | Data source | List custom user ISO files (includes object `type`). |
 | `/api/v1/users/{userId}/isos/{key}` | `GET` | [`netcup_scp_user_iso`](../data-sources/scp_user_iso.md) | Data source | Inspect a custom user ISO file (`POST` prepare upload and `DELETE` are not covered). |
 | `/api/v1/users/{userId}/isos/{key}/{uploadId}/parts/{partNumber}` | `GET` | [`netcup_scp_user_iso_part`](../data-sources/scp_user_iso_part.md) | Data source | Inspect a multipart ISO upload part (`PUT /api/v1/users/{userId}/isos/{key}/{uploadId}` complete upload is not covered). |
 
@@ -200,6 +200,7 @@ All actions supported by [`netcup_scp_task_action`](../resources/scp_task_action
 > **Deprecated Attributes**
 > - `netcup_scp_server` data source `snapshot_count` — replaced by `export_count` and scheduled for removal by **31.12.2026**.
 > - `netcup_scp_task` and `netcup_scp_tasks` data sources `on_rollback` — removed from the SCP `TaskInfo` and `TaskInfoMinimal` schemas; check `state` for `ROLLBACK` instead.
+> - `netcup_scp_user` resource and data source `secure_mode` — removed from the SCP `User` and `UserSave` schemas; no longer sent on updates (only `passwordless_mode` remains).
 
 ---
 
