@@ -31,6 +31,10 @@ func ScpUserIsosDataSourceSchema(ctx context.Context) schema.Schema {
 						"size_in_b": schema.Int64Attribute{
 							Computed: true,
 						},
+						"type": schema.StringAttribute{
+							Computed:            true,
+							MarkdownDescription: "Object type (`DISK`, `SNAPSHOT`, `BACKUP`, or `MANUAL`).",
+						},
 					},
 					CustomType: ScpUserIsosType{
 						ObjectType: types.ObjectType{
@@ -131,15 +135,34 @@ func (t ScpUserIsosType) ValueFromObject(ctx context.Context, in basetypes.Objec
 			fmt.Sprintf(`size_in_b expected to be basetypes.Int64Value, was: %T`, sizeInBAttribute))
 	}
 
+	typeAttribute, ok := attributes["type"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`type is missing from object`)
+
+		return nil, diags
+	}
+
+	typeVal, ok := typeAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`type expected to be basetypes.StringValue, was: %T`, typeAttribute))
+	}
+
 	if diags.HasError() {
 		return nil, diags
 	}
 
 	return ScpUserIsosValue{
-		Key:          keyVal,
-		LastModified: lastModifiedVal,
-		SizeInB:      sizeInBVal,
-		state:        attr.ValueStateKnown,
+		Key:             keyVal,
+		LastModified:    lastModifiedVal,
+		SizeInB:         sizeInBVal,
+		ScpUserIsosType: typeVal,
+		state:           attr.ValueStateKnown,
 	}, diags
 }
 
@@ -260,15 +283,34 @@ func NewScpUserIsosValue(attributeTypes map[string]attr.Type, attributes map[str
 			fmt.Sprintf(`size_in_b expected to be basetypes.Int64Value, was: %T`, sizeInBAttribute))
 	}
 
+	typeAttribute, ok := attributes["type"]
+
+	if !ok {
+		diags.AddError(
+			"Attribute Missing",
+			`type is missing from object`)
+
+		return NewScpUserIsosValueUnknown(), diags
+	}
+
+	typeVal, ok := typeAttribute.(basetypes.StringValue)
+
+	if !ok {
+		diags.AddError(
+			"Attribute Wrong Type",
+			fmt.Sprintf(`type expected to be basetypes.StringValue, was: %T`, typeAttribute))
+	}
+
 	if diags.HasError() {
 		return NewScpUserIsosValueUnknown(), diags
 	}
 
 	return ScpUserIsosValue{
-		Key:          keyVal,
-		LastModified: lastModifiedVal,
-		SizeInB:      sizeInBVal,
-		state:        attr.ValueStateKnown,
+		Key:             keyVal,
+		LastModified:    lastModifiedVal,
+		SizeInB:         sizeInBVal,
+		ScpUserIsosType: typeVal,
+		state:           attr.ValueStateKnown,
 	}, diags
 }
 
@@ -340,14 +382,15 @@ func (t ScpUserIsosType) ValueType(ctx context.Context) attr.Value {
 var _ basetypes.ObjectValuable = ScpUserIsosValue{}
 
 type ScpUserIsosValue struct {
-	Key          basetypes.StringValue `tfsdk:"key"`
-	LastModified basetypes.StringValue `tfsdk:"last_modified"`
-	SizeInB      basetypes.Int64Value  `tfsdk:"size_in_b"`
-	state        attr.ValueState
+	Key             basetypes.StringValue `tfsdk:"key"`
+	LastModified    basetypes.StringValue `tfsdk:"last_modified"`
+	SizeInB         basetypes.Int64Value  `tfsdk:"size_in_b"`
+	ScpUserIsosType basetypes.StringValue `tfsdk:"type"`
+	state           attr.ValueState
 }
 
 func (v ScpUserIsosValue) ToTerraformValue(ctx context.Context) (tftypes.Value, error) {
-	attrTypes := make(map[string]tftypes.Type, 3)
+	attrTypes := make(map[string]tftypes.Type, 4)
 
 	var val tftypes.Value
 	var err error
@@ -355,12 +398,13 @@ func (v ScpUserIsosValue) ToTerraformValue(ctx context.Context) (tftypes.Value, 
 	attrTypes["key"] = basetypes.StringType{}.TerraformType(ctx)
 	attrTypes["last_modified"] = basetypes.StringType{}.TerraformType(ctx)
 	attrTypes["size_in_b"] = basetypes.Int64Type{}.TerraformType(ctx)
+	attrTypes["type"] = basetypes.StringType{}.TerraformType(ctx)
 
 	objectType := tftypes.Object{AttributeTypes: attrTypes}
 
 	switch v.state {
 	case attr.ValueStateKnown:
-		vals := make(map[string]tftypes.Value, 3)
+		vals := make(map[string]tftypes.Value, 4)
 
 		val, err = v.Key.ToTerraformValue(ctx)
 
@@ -385,6 +429,14 @@ func (v ScpUserIsosValue) ToTerraformValue(ctx context.Context) (tftypes.Value, 
 		}
 
 		vals["size_in_b"] = val
+
+		val, err = v.ScpUserIsosType.ToTerraformValue(ctx)
+
+		if err != nil {
+			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
+		}
+
+		vals["type"] = val
 
 		if err := tftypes.ValidateValue(objectType, vals); err != nil {
 			return tftypes.NewValue(objectType, tftypes.UnknownValue), err
@@ -419,6 +471,7 @@ func (v ScpUserIsosValue) ToObjectValue(ctx context.Context) (basetypes.ObjectVa
 		"key":           basetypes.StringType{},
 		"last_modified": basetypes.StringType{},
 		"size_in_b":     basetypes.Int64Type{},
+		"type":          basetypes.StringType{},
 	}
 
 	if v.IsNull() {
@@ -435,6 +488,7 @@ func (v ScpUserIsosValue) ToObjectValue(ctx context.Context) (basetypes.ObjectVa
 			"key":           v.Key,
 			"last_modified": v.LastModified,
 			"size_in_b":     v.SizeInB,
+			"type":          v.ScpUserIsosType,
 		})
 
 	return objVal, diags
@@ -467,6 +521,10 @@ func (v ScpUserIsosValue) Equal(o attr.Value) bool {
 		return false
 	}
 
+	if !v.ScpUserIsosType.Equal(other.ScpUserIsosType) {
+		return false
+	}
+
 	return true
 }
 
@@ -483,5 +541,6 @@ func (v ScpUserIsosValue) AttributeTypes(ctx context.Context) map[string]attr.Ty
 		"key":           basetypes.StringType{},
 		"last_modified": basetypes.StringType{},
 		"size_in_b":     basetypes.Int64Type{},
+		"type":          basetypes.StringType{},
 	}
 }
