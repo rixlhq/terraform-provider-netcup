@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"slices"
 	"strings"
+	"testing"
 
 	"github.com/rixlhq/terraform-provider-netcup/internal/provider/scpcommon"
 )
@@ -16,9 +17,14 @@ type paritySpec struct {
 }
 
 type parityOperation struct {
-	Deprecated bool              `json:"deprecated"`
-	Parameters []parityParameter `json:"parameters"`
-	Responses  map[string]struct {
+	Deprecated  bool              `json:"deprecated"`
+	Parameters  []parityParameter `json:"parameters"`
+	RequestBody struct {
+		Content map[string]struct {
+			Schema paritySchema `json:"schema"`
+		} `json:"content"`
+	} `json:"requestBody"`
+	Responses map[string]struct {
 		Content map[string]struct {
 			Schema paritySchema `json:"schema"`
 		} `json:"content"`
@@ -26,15 +32,24 @@ type parityOperation struct {
 }
 
 type parityParameter struct {
-	Name       string `json:"name"`
-	In         string `json:"in"`
-	Deprecated bool   `json:"deprecated"`
+	Name       string       `json:"name"`
+	In         string       `json:"in"`
+	Required   bool         `json:"required"`
+	Deprecated bool         `json:"deprecated"`
+	Schema     paritySchema `json:"schema"`
 }
 
 type paritySchema struct {
 	Ref        string                  `json:"$ref"`
 	Type       json.RawMessage         `json:"type"`
+	Format     string                  `json:"format"`
 	Deprecated bool                    `json:"deprecated"`
+	Required   []string                `json:"required"`
+	Enum       []string                `json:"enum"`
+	MaxLength  *int                    `json:"maxLength"`
+	MinLength  *int                    `json:"minLength"`
+	Minimum    *int64                  `json:"minimum"`
+	Maximum    *int64                  `json:"maximum"`
 	Properties map[string]paritySchema `json:"properties"`
 	Items      *paritySchema           `json:"items"`
 	AllOf      []paritySchema          `json:"allOf"`
@@ -42,19 +57,54 @@ type paritySchema struct {
 	OneOf      []paritySchema          `json:"oneOf"`
 }
 
-func (s paritySchema) hasType(want string) bool {
+func (s paritySchema) jsonTypes() []string {
 	if len(s.Type) == 0 {
-		return false
+		return nil
 	}
 	var single string
 	if err := json.Unmarshal(s.Type, &single); err == nil {
-		return single == want
+		return []string{single}
 	}
 	var multi []string
 	if err := json.Unmarshal(s.Type, &multi); err == nil {
-		return slices.Contains(multi, want)
+		return multi
 	}
-	return false
+	return nil
+}
+
+func (s paritySchema) isArray() bool {
+	return slices.Contains(s.jsonTypes(), "array")
+}
+
+func loadOperation(t *testing.T, spec paritySpec, method, path, owner string) (parityOperation, bool) {
+	t.Helper()
+	pathItem, ok := spec.Paths[path]
+	if !ok {
+		t.Errorf("OpenAPI spec missing path %s for %s", path, owner)
+		return parityOperation{}, false
+	}
+	rawOp, ok := pathItem[strings.ToLower(method)]
+	if !ok {
+		t.Errorf("OpenAPI spec missing %s %s for %s", strings.ToUpper(method), path, owner)
+		return parityOperation{}, false
+	}
+	var op parityOperation
+	if err := json.Unmarshal(rawOp, &op); err != nil {
+		t.Errorf("decode %s %s for %s: %v", strings.ToUpper(method), path, owner, err)
+		return parityOperation{}, false
+	}
+	if rawParams, hasParams := pathItem["parameters"]; hasParams {
+		var pathParams []parityParameter
+		if err := json.Unmarshal(rawParams, &pathParams); err != nil {
+			t.Errorf("decode path parameters for %s: %v", path, err)
+			return parityOperation{}, false
+		}
+		combined := make([]parityParameter, 0, len(pathParams)+len(op.Parameters))
+		combined = append(combined, pathParams...)
+		combined = append(combined, op.Parameters...)
+		op.Parameters = combined
+	}
+	return op, true
 }
 
 func collectOperationParams(path string, op parityOperation) (map[string]bool, map[string]bool) {
@@ -89,10 +139,25 @@ func extract200Schema(spec paritySpec, op parityOperation) (paritySchema, bool) 
 		}
 	}
 	resolved := resolveSchema(spec, content.Schema)
-	if resolved.hasType("array") && resolved.Items != nil {
+	if resolved.isArray() && resolved.Items != nil {
 		return resolveSchema(spec, *resolved.Items), true
 	}
 	return resolved, false
+}
+
+func extractRequestBodySchema(spec paritySpec, op parityOperation) (paritySchema, bool) {
+	if len(op.RequestBody.Content) == 0 {
+		return paritySchema{}, false
+	}
+	for _, ct := range []string{"application/json", "application/merge-patch+json"} {
+		if c, ok := op.RequestBody.Content[ct]; ok {
+			return resolveSchema(spec, c.Schema), true
+		}
+	}
+	for _, c := range op.RequestBody.Content {
+		return resolveSchema(spec, c.Schema), true
+	}
+	return paritySchema{}, false
 }
 
 func resolveSchema(spec paritySpec, s paritySchema) paritySchema {
@@ -114,17 +179,23 @@ func resolveSchema(spec paritySpec, s paritySchema) paritySchema {
 	return s
 }
 
-func collectSchemaProps(spec paritySpec, s paritySchema, visiting map[string]bool) (map[string]paritySchema, map[string]bool) {
+func collectSchemaProps(spec paritySpec, s paritySchema) (map[string]paritySchema, map[string]bool) {
+	props, dep, _ := collectSchemaPropsAndRequired(spec, s, nil)
+	return props, dep
+}
+
+func collectSchemaPropsAndRequired(spec paritySpec, s paritySchema, visiting map[string]bool) (map[string]paritySchema, map[string]bool, map[string]bool) {
 	if visiting == nil {
 		visiting = make(map[string]bool)
 	}
 	props := make(map[string]paritySchema)
 	deprecated := make(map[string]bool)
-	mergeSchema(spec, s, props, deprecated, visiting)
-	return props, deprecated
+	required := make(map[string]bool)
+	mergeSchema(spec, s, props, deprecated, required, visiting)
+	return props, deprecated, required
 }
 
-func mergeSchema(spec paritySpec, s paritySchema, props map[string]paritySchema, dep map[string]bool, visiting map[string]bool) {
+func mergeSchema(spec paritySpec, s paritySchema, props map[string]paritySchema, dep, req, visiting map[string]bool) {
 	if strings.HasPrefix(s.Ref, "#/components/schemas/") {
 		if visiting[s.Ref] {
 			return
@@ -133,6 +204,9 @@ func mergeSchema(spec paritySpec, s paritySchema, props map[string]paritySchema,
 		defer delete(visiting, s.Ref)
 	}
 	resolved := resolveSchema(spec, s)
+	for _, r := range resolved.Required {
+		req[scpcommon.TerraformIdentifier(r)] = true
+	}
 	for k, v := range resolved.Properties {
 		name := scpcommon.TerraformIdentifier(k)
 		props[name] = v
@@ -141,12 +215,12 @@ func mergeSchema(spec paritySpec, s paritySchema, props map[string]paritySchema,
 		}
 	}
 	for _, sub := range resolved.AllOf {
-		mergeSchema(spec, sub, props, dep, visiting)
+		mergeSchema(spec, sub, props, dep, req, visiting)
 	}
 	for _, sub := range resolved.AnyOf {
-		mergeSchema(spec, sub, props, dep, visiting)
+		mergeSchema(spec, sub, props, dep, req, visiting)
 	}
 	for _, sub := range resolved.OneOf {
-		mergeSchema(spec, sub, props, dep, visiting)
+		mergeSchema(spec, sub, props, dep, req, visiting)
 	}
 }

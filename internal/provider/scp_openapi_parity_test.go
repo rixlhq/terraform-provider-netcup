@@ -3,6 +3,7 @@ package provider_test
 import (
 	"context"
 	"encoding/json"
+	"net/http"
 	"os"
 	"regexp"
 	"strings"
@@ -89,7 +90,7 @@ func TestSCPOpenAPIParity(t *testing.T) {
 			continue
 		}
 		seen[meta.TypeName] = true
-		op, ok := loadGetOperation(t, spec, path, meta.TypeName)
+		op, ok := loadOperation(t, spec, http.MethodGet, path, meta.TypeName)
 		if !ok {
 			continue
 		}
@@ -115,31 +116,4 @@ func loadParitySpec(t *testing.T) paritySpec {
 		t.Fatalf("decode baseline OpenAPI spec: %v", err)
 	}
 	return spec
-}
-
-func loadGetOperation(t *testing.T, spec paritySpec, path, dsName string) (parityOperation, bool) {
-	t.Helper()
-	pathItem := spec.Paths[path]
-	rawOp, ok := pathItem["get"]
-	if !ok {
-		t.Errorf("OpenAPI spec missing GET %s for %s", path, dsName)
-		return parityOperation{}, false
-	}
-	var op parityOperation
-	if err := json.Unmarshal(rawOp, &op); err != nil {
-		t.Errorf("decode GET %s for %s: %v", path, dsName, err)
-		return parityOperation{}, false
-	}
-	if rawParams, hasParams := pathItem["parameters"]; hasParams {
-		var pathParams []parityParameter
-		if err := json.Unmarshal(rawParams, &pathParams); err != nil {
-			t.Errorf("decode path parameters for %s: %v", path, err)
-			return parityOperation{}, false
-		}
-		combined := make([]parityParameter, 0, len(pathParams)+len(op.Parameters))
-		combined = append(combined, pathParams...)
-		combined = append(combined, op.Parameters...)
-		op.Parameters = combined
-	}
-	return op, true
 }
