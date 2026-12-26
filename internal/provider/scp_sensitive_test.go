@@ -2,103 +2,148 @@ package provider_test
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	dschema "github.com/hashicorp/terraform-plugin-framework/datasource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/ephemeral"
+	eschema "github.com/hashicorp/terraform-plugin-framework/ephemeral/schema"
+	frameworkprovider "github.com/hashicorp/terraform-plugin-framework/provider"
+	"github.com/hashicorp/terraform-plugin-framework/resource"
 	rschema "github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/rixlhq/terraform-provider-netcup/internal/provider"
-	"github.com/rixlhq/terraform-provider-netcup/internal/provider/scp/scpservergpudriver"
-	"github.com/rixlhq/terraform-provider-netcup/internal/provider/scp/scpserverrescuesystem"
-	"github.com/rixlhq/terraform-provider-netcup/internal/provider/scp/scpserversnapshot"
-	"github.com/rixlhq/terraform-provider-netcup/internal/provider/scp/scpuserimage"
-	"github.com/rixlhq/terraform-provider-netcup/internal/provider/scp/scpuserimagepart"
-	"github.com/rixlhq/terraform-provider-netcup/internal/provider/scp/scpuseriso"
-	"github.com/rixlhq/terraform-provider-netcup/internal/provider/scp/scpuserisopart"
 )
 
-func TestS3DownloadInfosAttributes_Sensitive(t *testing.T) {
+// nonSensitiveAllowlist lists schema attribute paths that match sensitive naming
+// patterns but do not hold secret values.
+var nonSensitiveAllowlist = map[string]string{
+	// Boolean mode flag, not a password.
+	"resource.netcup_scp_user.passwordless_mode": "boolean mode flag",
+	"data.netcup_scp_user.passwordless_mode":     "boolean mode flag",
+	// Write-only trigger counter, not the password value.
+	"resource.netcup_scp_server.root_password_wo_version": "write-only version counter",
+	// Duration in hours, not the presigned URL itself.
+	"resource.netcup_scp_server_snapshot.download_infos.presigned_url_validity_duration_in_hours": "validity duration in hours",
+	"data.netcup_scp_server_snapshot.download_infos.presigned_url_validity_duration_in_hours":     "validity duration in hours",
+	"data.netcup_scp_server_gpu_driver.presigned_url_validity_duration_in_hours":                  "validity duration in hours",
+	"data.netcup_scp_user_image.presigned_url_validity_duration_in_hours":                         "validity duration in hours",
+	"data.netcup_scp_user_iso.presigned_url_validity_duration_in_hours":                           "validity duration in hours",
+	// Public OAuth2 token endpoint URL and bearer type string.
+	"ephemeral.netcup_scp_access_token.token_url":  "OAuth2 endpoint URL",
+	"ephemeral.netcup_scp_access_token.token_type": "OAuth2 token type (e.g. Bearer)",
+}
+
+func TestAllSchemasSensitiveAttributes(t *testing.T) {
 	t.Parallel()
 
-	snapRes := resourceSchema(t, provider.NewScpServerSnapshotResource())
-	nestedRes, ok := snapRes.Attributes["download_infos"].(rschema.SingleNestedAttribute)
+	p := provider.New("test")()
+	ctx := context.Background()
+
+	for _, factory := range p.Resources(ctx) {
+		res := factory()
+		var meta resource.MetadataResponse
+		res.Metadata(ctx, resource.MetadataRequest{ProviderTypeName: testProviderType}, &meta)
+		var resp resource.SchemaResponse
+		res.Schema(ctx, resource.SchemaRequest{}, &resp)
+		checkResourceAttrsSensitive(t, "resource."+meta.TypeName, resp.Schema.Attributes)
+	}
+
+	for _, factory := range p.DataSources(ctx) {
+		ds := factory()
+		var meta datasource.MetadataResponse
+		ds.Metadata(ctx, datasource.MetadataRequest{ProviderTypeName: testProviderType}, &meta)
+		var resp datasource.SchemaResponse
+		ds.Schema(ctx, datasource.SchemaRequest{}, &resp)
+		checkDataSourceAttrsSensitive(t, "data."+meta.TypeName, resp.Schema.Attributes)
+	}
+
+	ephemProvider, ok := p.(frameworkprovider.ProviderWithEphemeralResources)
 	if !ok {
-		t.Fatal("scp_server_snapshot resource download_infos expected SingleNestedAttribute")
+		t.Fatal("provider does not implement ProviderWithEphemeralResources")
 	}
-	assertResourceAttrSensitive(t, "scp_server_snapshot.download_infos", nestedRes.Attributes)
-
-	snapDS := dataSourceSchema(t, scpserversnapshot.NewScpServerSnapshotDataSource())
-	nestedDS, ok := snapDS.Attributes["download_infos"].(dschema.SingleNestedAttribute)
-	if !ok {
-		t.Fatal("scp_server_snapshot data source download_infos expected SingleNestedAttribute")
-	}
-	assertDataSourceAttrSensitive(t, "data.scp_server_snapshot.download_infos", nestedDS.Attributes)
-
-	for _, tc := range []struct {
-		name string
-		ds   datasource.DataSource
-	}{
-		{name: "data.scp_user_image", ds: scpuserimage.NewScpUserImageDataSource()},
-		{name: "data.scp_user_iso", ds: scpuseriso.NewScpUserIsoDataSource()},
-		{name: "data.scp_server_gpu_driver", ds: scpservergpudriver.NewScpServerGpuDriverDataSource()},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-			assertDataSourceAttrSensitive(t, tc.name, dataSourceSchema(t, tc.ds).Attributes)
-		})
+	for _, factory := range ephemProvider.EphemeralResources(ctx) {
+		er := factory()
+		var meta ephemeral.MetadataResponse
+		er.Metadata(ctx, ephemeral.MetadataRequest{ProviderTypeName: testProviderType}, &meta)
+		var resp ephemeral.SchemaResponse
+		er.Schema(ctx, ephemeral.SchemaRequest{}, &resp)
+		checkEphemeralAttrsSensitive(t, "ephemeral."+meta.TypeName, resp.Schema.Attributes)
 	}
 }
 
-func dataSourceSchema(t *testing.T, ds datasource.DataSource) dschema.Schema {
+func checkResourceAttrsSensitive(t *testing.T, prefix string, attrs map[string]rschema.Attribute) {
 	t.Helper()
-	var resp datasource.SchemaResponse
-	ds.Schema(context.Background(), datasource.SchemaRequest{}, &resp)
-	return resp.Schema
+	for name, attr := range attrs {
+		path := prefix + "." + name
+		if shouldBeSensitive(path, name) && !attr.IsSensitive() {
+			t.Errorf("%s must be marked Sensitive: true", path)
+		}
+		switch a := attr.(type) {
+		case rschema.SingleNestedAttribute:
+			checkResourceAttrsSensitive(t, path, a.Attributes)
+		case rschema.ListNestedAttribute:
+			checkResourceAttrsSensitive(t, path, a.NestedObject.Attributes)
+		case rschema.SetNestedAttribute:
+			checkResourceAttrsSensitive(t, path, a.NestedObject.Attributes)
+		case rschema.MapNestedAttribute:
+			checkResourceAttrsSensitive(t, path, a.NestedObject.Attributes)
+		}
+	}
 }
 
-func assertResourceAttrSensitive(t *testing.T, prefix string, attrs map[string]rschema.Attribute) {
+func checkDataSourceAttrsSensitive(t *testing.T, prefix string, attrs map[string]dschema.Attribute) {
 	t.Helper()
-	urlAttr, ok := attrs["presigned_url"].(rschema.StringAttribute)
-	if !ok || !urlAttr.IsSensitive() {
-		t.Fatalf("%s.presigned_url must be a sensitive StringAttribute", prefix)
-	}
-	headersAttr, ok := attrs["headers"].(rschema.MapAttribute)
-	if !ok || !headersAttr.IsSensitive() {
-		t.Fatalf("%s.headers must be a sensitive MapAttribute", prefix)
+	for name, attr := range attrs {
+		path := prefix + "." + name
+		if shouldBeSensitive(path, name) && !attr.IsSensitive() {
+			t.Errorf("%s must be marked Sensitive: true", path)
+		}
+		switch a := attr.(type) {
+		case dschema.SingleNestedAttribute:
+			checkDataSourceAttrsSensitive(t, path, a.Attributes)
+		case dschema.ListNestedAttribute:
+			checkDataSourceAttrsSensitive(t, path, a.NestedObject.Attributes)
+		case dschema.SetNestedAttribute:
+			checkDataSourceAttrsSensitive(t, path, a.NestedObject.Attributes)
+		case dschema.MapNestedAttribute:
+			checkDataSourceAttrsSensitive(t, path, a.NestedObject.Attributes)
+		}
 	}
 }
 
-func assertDataSourceAttrSensitive(t *testing.T, prefix string, attrs map[string]dschema.Attribute) {
+func checkEphemeralAttrsSensitive(t *testing.T, prefix string, attrs map[string]eschema.Attribute) {
 	t.Helper()
-	urlAttr, ok := attrs["presigned_url"].(dschema.StringAttribute)
-	if !ok || !urlAttr.IsSensitive() {
-		t.Fatalf("%s.presigned_url must be a sensitive StringAttribute", prefix)
-	}
-	headersAttr, ok := attrs["headers"].(dschema.MapAttribute)
-	if !ok || !headersAttr.IsSensitive() {
-		t.Fatalf("%s.headers must be a sensitive MapAttribute", prefix)
+	for name, attr := range attrs {
+		path := prefix + "." + name
+		if shouldBeSensitive(path, name) && !attr.IsSensitive() {
+			t.Errorf("%s must be marked Sensitive: true", path)
+		}
+		switch a := attr.(type) {
+		case eschema.SingleNestedAttribute:
+			checkEphemeralAttrsSensitive(t, path, a.Attributes)
+		case eschema.ListNestedAttribute:
+			checkEphemeralAttrsSensitive(t, path, a.NestedObject.Attributes)
+		case eschema.SetNestedAttribute:
+			checkEphemeralAttrsSensitive(t, path, a.NestedObject.Attributes)
+		case eschema.MapNestedAttribute:
+			checkEphemeralAttrsSensitive(t, path, a.NestedObject.Attributes)
+		}
 	}
 }
 
-func TestRescueAndMultipartUploadAttributes_Sensitive(t *testing.T) {
-	t.Parallel()
-
-	for _, tc := range []struct {
-		name string
-		ds   datasource.DataSource
-		attr string
-	}{
-		{name: "data.scp_server_rescuesystem", ds: scpserverrescuesystem.NewScpServerRescuesystemDataSource(), attr: "password"},
-		{name: "data.scp_user_image_part", ds: scpuserimagepart.NewScpUserImagePartDataSource(), attr: "url"},
-		{name: "data.scp_user_iso_part", ds: scpuserisopart.NewScpUserIsoPartDataSource(), attr: "url"},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-			attrs := dataSourceSchema(t, tc.ds).Attributes
-			a, ok := attrs[tc.attr].(dschema.StringAttribute)
-			if !ok || !a.IsSensitive() {
-				t.Fatalf("%s.%s must be a sensitive StringAttribute", tc.name, tc.attr)
-			}
-		})
+func shouldBeSensitive(fullPath, attrName string) bool {
+	if _, allowed := nonSensitiveAllowlist[fullPath]; allowed {
+		return false
 	}
+	lower := strings.ToLower(attrName)
+	for _, pat := range []string{"password", "token", "secret", "api_key", "presigned_url", "headers"} {
+		if strings.Contains(lower, pat) {
+			return true
+		}
+	}
+	if lower == "url" && (strings.Contains(fullPath, "_part.") || strings.Contains(fullPath, "upload")) {
+		return true
+	}
+	return false
 }
