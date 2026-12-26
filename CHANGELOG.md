@@ -1,5 +1,24 @@
 # Changelog
 
+## [2.3.0](https://github.com/rixlhq/terraform-provider-netcup/compare/v2.2.0...v2.3.0) (2026-12-26)
+
+
+### Features
+
+* **server:** add export_count, backup_time, and deprecate snapshot_count ([71cdfb9](https://github.com/rixlhq/terraform-provider-netcup/commit/71cdfb9ede899897377326fb873dc8c5c45d747c))
+* **server:** add vsock support to server resource and data source ([cabf692](https://github.com/rixlhq/terraform-provider-netcup/commit/cabf69207294d29092d9f43a6f728aedaae8e5e4))
+* **tasks:** deprecate on_rollback on task data sources ([ce2ac4b](https://github.com/rixlhq/terraform-provider-netcup/commit/ce2ac4beb9c99ec7b59f23a98da07414287ab514))
+* **tools:** add OpenAPI drift checker CLI and SCP baseline ([17abe78](https://github.com/rixlhq/terraform-provider-netcup/commit/17abe7898b79c2819e82646f7427fb4259ea885f))
+* **tools:** include cumulative drift fingerprint in reports ([b54ceda](https://github.com/rixlhq/terraform-provider-netcup/commit/b54cedaff6466047676da7ce56ea06c66ea0f22c))
+
+
+### Bug Fixes
+
+* **scp:** add plan-time schema validators to SCP resources ([2ebfcbe](https://github.com/rixlhq/terraform-provider-netcup/commit/2ebfcbe8dee959b7525281fa407a959ae5ef74ef))
+* **scp:** resolve unparam and tparallel lint issues in validators ([5c841c5](https://github.com/rixlhq/terraform-provider-netcup/commit/5c841c527f7467796be6d3cf1f214f2da10e76c0))
+* **scp:** tighten pagination limit validator to 1..200 ([c20718e](https://github.com/rixlhq/terraform-provider-netcup/commit/c20718eaa95931f0fdd1183d732537ab642d31b8))
+* **server:** read existing server before patching on create ([4e879a4](https://github.com/rixlhq/terraform-provider-netcup/commit/4e879a4b6bf68e417c947596949cf4a087097374))
+
 ## [2.2.0](https://github.com/rixlhq/terraform-provider-netcup/compare/v2.1.3...v2.2.0) (2026-12-19)
 
 
