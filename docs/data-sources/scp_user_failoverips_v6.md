@@ -36,6 +36,8 @@ output "failover_ipv6_prefixes" {
 ### Optional
 
 - `ip` (String)
+- `limit` (Number)
+- `offset` (Number)
 - `server_id` (Number) Filter failover IPv6s of this user by server id
 
 ### Read-Only

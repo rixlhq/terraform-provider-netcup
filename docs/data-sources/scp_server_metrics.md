@@ -35,7 +35,7 @@ locals {
 
 ### Optional
 
-- `hours` (Number) Number of hours to look back (maximum 1440).
+- `hours` (Number) Number of hours to look back (1 to 1440).
 
 ### Read-Only
 

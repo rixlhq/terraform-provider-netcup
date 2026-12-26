@@ -16,7 +16,7 @@ Manages a network interface for a netcup SCP server. The interface is created wi
 resource "netcup_scp_server_interface" "example" {
   server_id      = 12345
   vlan_id        = 100
-  network_driver = "virtio"
+  network_driver = "VIRTIO"
 }
 ```
 
@@ -25,7 +25,7 @@ resource "netcup_scp_server_interface" "example" {
 
 ### Required
 
-- `network_driver` (String) Network driver for this interface (e.g. virtio, e1000, rtl8139).
+- `network_driver` (String) Network driver for this interface (`VIRTIO`, `E1000`, `E1000E`, `RTL8139`, or `VMXNET3`).
 - `server_id` (Number) ID of the server to attach the interface to.
 - `vlan_id` (Number) ID of the VLAN for this interface.
 

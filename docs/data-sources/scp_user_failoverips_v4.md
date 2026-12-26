@@ -36,6 +36,8 @@ output "failover_ipv4_addresses" {
 ### Optional
 
 - `ip` (String)
+- `limit` (Number)
+- `offset` (Number)
 - `server_id` (Number) Filter failover IPv4s of this user by server id
 
 ### Read-Only

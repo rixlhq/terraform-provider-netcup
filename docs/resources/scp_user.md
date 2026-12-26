@@ -21,7 +21,6 @@ resource "netcup_scp_user" "example" {
 
   show_nickname     = true
   passwordless_mode = false
-  secure_mode       = true
 }
 ```
 
@@ -41,7 +40,7 @@ resource "netcup_scp_user" "example" {
 - `old_password` (String, Sensitive) Old password, required when changing the password.
 - `password` (String, Sensitive) New password for the account.
 - `passwordless_mode` (Boolean) Whether passwordless mode is enabled.
-- `secure_mode` (Boolean) Whether secure mode is enabled.
+- `secure_mode` (Boolean, Deprecated) Whether secure mode is enabled.
 - `show_nickname` (Boolean) Whether to show the server nickname.
 - `soap_webservice_password` (String, Sensitive) Password for the SOAP web service.
 

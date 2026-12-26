@@ -67,10 +67,10 @@ Required:
 Optional:
 
 - `description` (String) Rule description.
-- `destination_ports` (String) Destination port or range.
+- `destination_ports` (String) Destination port, port range (e.g. 1024-65535), or comma-separated list thereof.
 - `destinations` (Set of String) Destination CIDRs/addresses. Unordered, matching the SCP API.
 - `number_of_effective_rules` (Number) Number of effective rules generated from this rule.
-- `source_ports` (String) Source port or range.
+- `source_ports` (String) Source port, port range (e.g. 1024-65535), or comma-separated list thereof.
 - `sources` (Set of String) Source CIDRs/addresses. Unordered, matching the SCP API.
 
 ## Import

@@ -39,7 +39,7 @@ output "user_email" {
 - `language` (String)
 - `lastname` (String)
 - `passwordless_mode` (Boolean)
-- `secure_mode` (Boolean)
+- `secure_mode` (Boolean, Deprecated)
 - `show_nickname` (Boolean)
 - `time_zone` (String)
 - `username` (String)
