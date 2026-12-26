@@ -3,18 +3,24 @@ package provider
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework/ephemeral"
 	"github.com/hashicorp/terraform-plugin-framework/ephemeral/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
-const defaultTokenURL = "https://www.servercontrolpanel.de/realms/scp/protocol/openid-connect/token"
+const (
+	defaultTokenURL       = "https://www.servercontrolpanel.de/realms/scp/protocol/openid-connect/token"
+	tokenHTTPTimeout      = 30 * time.Second
+	maxTokenResponseBytes = 16 << 20
+)
 
 var _ ephemeral.EphemeralResource = &ScpAccessTokenEphemeralResource{}
 
@@ -119,6 +125,9 @@ func stringOrDefault(v types.String, fallback string) string {
 }
 
 func tokenRequest(ctx context.Context, tokenURL, clientID, refreshToken string) (*http.Request, error) {
+	if err := validateTokenURL(tokenURL); err != nil {
+		return nil, err
+	}
 	form := url.Values{}
 	form.Set("client_id", clientID)
 	form.Set("refresh_token", refreshToken)
@@ -132,25 +141,60 @@ func tokenRequest(ctx context.Context, tokenURL, clientID, refreshToken string) 
 	return req, nil
 }
 
+func validateTokenURL(rawURL string) error {
+	parsed, err := url.Parse(rawURL)
+	if err != nil {
+		return fmt.Errorf("invalid token_url: %w", err)
+	}
+	if parsed.Scheme != "https" && parsed.Scheme != "http" {
+		return fmt.Errorf("invalid token_url scheme %q: must be https or http", parsed.Scheme)
+	}
+	if parsed.Host == "" {
+		return errors.New("invalid token_url: host must not be empty")
+	}
+	if parsed.User != nil {
+		return errors.New("invalid token_url: userinfo is not allowed")
+	}
+	if parsed.RawQuery != "" || parsed.ForceQuery {
+		return errors.New("invalid token_url: query parameters are not allowed")
+	}
+	if parsed.Fragment != "" || strings.Contains(rawURL, "#") {
+		return errors.New("invalid token_url: fragment is not allowed")
+	}
+	return nil
+}
+
 func doTokenExchange(httpReq *http.Request) (tokenResponse, error) {
-	httpResp, err := http.DefaultClient.Do(httpReq)
+	httpClient := &http.Client{
+		Timeout: tokenHTTPTimeout,
+		CheckRedirect: func(*http.Request, []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
+	}
+	httpResp, err := httpClient.Do(httpReq)
 	if err != nil {
 		return tokenResponse{}, err
 	}
 	defer func() { _ = httpResp.Body.Close() }()
 
-	body, err := io.ReadAll(httpResp.Body)
+	body, err := io.ReadAll(io.LimitReader(httpResp.Body, maxTokenResponseBytes+1))
 	if err != nil {
 		return tokenResponse{}, err
 	}
+	if len(body) > maxTokenResponseBytes {
+		return tokenResponse{}, fmt.Errorf("token endpoint response exceeds %d byte limit", maxTokenResponseBytes)
+	}
 
-	if httpResp.StatusCode >= 400 {
+	if httpResp.StatusCode >= 300 {
 		return tokenResponse{}, fmt.Errorf("token endpoint returned %d: %s", httpResp.StatusCode, string(body))
 	}
 
 	var tr tokenResponse
 	if err := json.Unmarshal(body, &tr); err != nil {
 		return tokenResponse{}, err
+	}
+	if tr.AccessToken == "" {
+		return tokenResponse{}, errors.New("token endpoint response missing access_token")
 	}
 	return tr, nil
 }
