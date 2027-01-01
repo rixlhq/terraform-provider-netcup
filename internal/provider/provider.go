@@ -6,6 +6,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/ephemeral"
 	"github.com/hashicorp/terraform-plugin-framework/function"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/provider"
 	"github.com/hashicorp/terraform-plugin-framework/provider/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -36,6 +37,7 @@ type NetcupProviderModel struct {
 	SCPAccessToken  types.String `tfsdk:"scp_access_token"`
 	SCPRefreshToken types.String `tfsdk:"scp_refresh_token"`
 	SCPBaseURL      types.String `tfsdk:"scp_base_url"`
+	SCPTaskTimeout  types.String `tfsdk:"scp_task_timeout"`
 }
 
 func (p *NetcupProvider) Metadata(ctx context.Context, req provider.MetadataRequest, resp *provider.MetadataResponse) {
@@ -63,6 +65,10 @@ func (p *NetcupProvider) Schema(ctx context.Context, req provider.SchemaRequest,
 				MarkdownDescription: "Override the netcup SCP REST API base URL. Can be set via the `NETCUP_SCP_BASE_URL` environment variable.",
 				Optional:            true,
 			},
+			"scp_task_timeout": schema.StringAttribute{
+				MarkdownDescription: "How long to wait for an asynchronous SCP task such as an image install or snapshot, as a duration like `45m` or `1h30m`. Defaults to `30m`. Can be set via the `NETCUP_SCP_TASK_TIMEOUT` environment variable.",
+				Optional:            true,
+			},
 		},
 	}
 }
@@ -76,7 +82,11 @@ func (p *NetcupProvider) Configure(ctx context.Context, req provider.ConfigureRe
 
 	data = applyEnvOverrides(data)
 
-	scpClient, hasSCP := newSCPClient(data)
+	scpClient, hasSCP, err := newSCPClient(data)
+	if err != nil {
+		resp.Diagnostics.AddAttributeError(path.Root("scp_task_timeout"), "Invalid SCP Task Timeout", err.Error())
+		return
+	}
 
 	cloudClient, hasCloud, err := newCloudDNSClient(data)
 	if err != nil {

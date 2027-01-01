@@ -52,6 +52,7 @@ All provider attributes can be supplied via environment variables when unset or 
 | `NETCUP_SCP_ACCESS_TOKEN` | `scp_access_token` | SCP | Short-lived Bearer access token from the OAuth 2.0 / OIDC device-code flow. |
 | `NETCUP_SCP_REFRESH_TOKEN` | `scp_refresh_token` | SCP | Offline refresh token used to obtain or automatically refresh access tokens. |
 | `NETCUP_SCP_BASE_URL` | `scp_base_url` | SCP | Optional base URL override (default: `https://www.servercontrolpanel.de/scp-core`). |
+| `NETCUP_SCP_TASK_TIMEOUT` | `scp_task_timeout` | SCP | How long to wait for an asynchronous SCP task, such as `45m` (default: `30m`). |
 
 Configure CloudDNS credentials, SCP credentials, or both depending on the resources you manage.
 
@@ -84,3 +85,4 @@ Configure CloudDNS credentials, SCP credentials, or both depending on the resour
 - `scp_access_token` (String, Sensitive) Bearer access token for the netcup SCP REST API. Can be set via the `NETCUP_SCP_ACCESS_TOKEN` environment variable.
 - `scp_base_url` (String) Override the netcup SCP REST API base URL. Can be set via the `NETCUP_SCP_BASE_URL` environment variable.
 - `scp_refresh_token` (String, Sensitive) Offline refresh token for the netcup SCP REST API. Can be set via the `NETCUP_SCP_REFRESH_TOKEN` environment variable.
+- `scp_task_timeout` (String) How long to wait for an asynchronous SCP task such as an image install or snapshot, as a duration like `45m` or `1h30m`. Defaults to `30m`. Can be set via the `NETCUP_SCP_TASK_TIMEOUT` environment variable.

@@ -81,11 +81,14 @@ func IsNotFound(err error) bool {
 }
 
 const (
-	defaultBaseURL   = "https://www.servercontrolpanel.de/scp-core"
-	tokenURL         = "https://www.servercontrolpanel.de/realms/scp/protocol/openid-connect/token"
-	maxRetries       = 3
-	initialBackoff   = 500 * time.Millisecond
-	taskTimeout      = 5 * time.Minute
+	defaultBaseURL = "https://www.servercontrolpanel.de/scp-core"
+	tokenURL       = "https://www.servercontrolpanel.de/realms/scp/protocol/openid-connect/token"
+	maxRetries     = 3
+	initialBackoff = 500 * time.Millisecond
+	// DefaultTaskTimeout bounds the wait for an asynchronous SCP task. Image
+	// installs and offline snapshots regularly take longer than a few minutes.
+	DefaultTaskTimeout = 30 * time.Minute
+
 	taskPollInterval = 2 * time.Second
 	httpTimeout      = 30 * time.Second
 	maxResponseBytes = 16 << 20
@@ -97,6 +100,7 @@ type Client struct {
 	accessToken  string
 	refreshToken string
 	httpClient   *http.Client
+	taskTimeout  time.Duration
 	mu           sync.Mutex
 }
 
@@ -119,7 +123,14 @@ func New(accessToken, refreshToken, baseURL string, httpClient *http.Client) *Cl
 		accessToken:  accessToken,
 		refreshToken: refreshToken,
 		httpClient:   &clientCopy,
+		taskTimeout:  DefaultTaskTimeout,
 	}
+}
+
+// SetTaskTimeout changes how long requests wait for an asynchronous task.
+// It must be called before the client is shared between goroutines.
+func (c *Client) SetTaskTimeout(timeout time.Duration) {
+	c.taskTimeout = timeout
 }
 
 // Get performs a GET request against the SCP API and returns the response body.

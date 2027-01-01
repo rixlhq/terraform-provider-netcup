@@ -63,7 +63,7 @@ func TestNewClients_rejectsEmptyStrings(t *testing.T) {
 	if _, hasCloud, _ := newCloudDNSClient(empty); hasCloud {
 		t.Errorf("newCloudDNSClient: empty strings must not count as configured")
 	}
-	if _, hasSCP := newSCPClient(empty); hasSCP {
+	if _, hasSCP, _ := newSCPClient(empty); hasSCP {
 		t.Errorf("newSCPClient: empty strings must not count as configured")
 	}
 
@@ -74,7 +74,34 @@ func TestNewClients_rejectsEmptyStrings(t *testing.T) {
 	if _, hasCloud, _ := newCloudDNSClient(configured); !hasCloud {
 		t.Errorf("newCloudDNSClient: non-empty cloud key must count as configured")
 	}
-	if _, hasSCP := newSCPClient(configured); !hasSCP {
+	if _, hasSCP, _ := newSCPClient(configured); !hasSCP {
 		t.Errorf("newSCPClient: non-empty refresh token must count as configured")
+	}
+}
+
+func TestNewSCPClient_taskTimeout(t *testing.T) {
+	for _, tc := range []struct {
+		name, config, env string
+		wantErr           bool
+	}{
+		{name: "default"},
+		{name: "configured", config: "45m"},
+		{name: "environment", env: "1h"},
+		{name: "configuration wins over environment", config: "45m", env: "soon"},
+		{name: "not a duration", config: "soon", wantErr: true},
+		{name: "not positive", config: "0s", wantErr: true},
+		{name: "environment not a duration", env: "soon", wantErr: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv("NETCUP_SCP_TASK_TIMEOUT", tc.env)
+			data := NetcupProviderModel{SCPRefreshToken: types.StringValue("refresh"), SCPTaskTimeout: types.StringNull()}
+			if tc.config != "" {
+				data.SCPTaskTimeout = types.StringValue(tc.config)
+			}
+			_, _, err := newSCPClient(applyEnvOverrides(data))
+			if (err != nil) != tc.wantErr {
+				t.Errorf("error = %v, want error: %v", err, tc.wantErr)
+			}
+		})
 	}
 }

@@ -1,7 +1,9 @@
 package provider
 
 import (
+	"fmt"
 	"os"
+	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/rixlhq/terraform-provider-netcup/internal/clouddnsclient"
@@ -14,6 +16,7 @@ func applyEnvOverrides(data NetcupProviderModel) NetcupProviderModel {
 	data.SCPAccessToken = envOrString(data.SCPAccessToken, "NETCUP_SCP_ACCESS_TOKEN")
 	data.SCPRefreshToken = envOrString(data.SCPRefreshToken, "NETCUP_SCP_REFRESH_TOKEN")
 	data.SCPBaseURL = envOrString(data.SCPBaseURL, "NETCUP_SCP_BASE_URL")
+	data.SCPTaskTimeout = envOrString(data.SCPTaskTimeout, "NETCUP_SCP_TASK_TIMEOUT")
 	return data
 }
 
@@ -35,22 +38,33 @@ func isConfigured(v types.String) bool {
 	return !v.IsNull() && !v.IsUnknown() && v.ValueString() != ""
 }
 
-func newSCPClient(data NetcupProviderModel) (*scpclient.Client, bool) {
+func newSCPClient(data NetcupProviderModel) (*scpclient.Client, bool, error) {
 	hasSCP := isConfigured(data.SCPAccessToken) || isConfigured(data.SCPRefreshToken)
 	if !hasSCP {
-		return nil, false
+		return nil, false, nil
 	}
 
 	baseURL := ""
 	if !data.SCPBaseURL.IsNull() && !data.SCPBaseURL.IsUnknown() {
 		baseURL = data.SCPBaseURL.ValueString()
 	}
-	return scpclient.New(
+	client := scpclient.New(
 		data.SCPAccessToken.ValueString(),
 		data.SCPRefreshToken.ValueString(),
 		baseURL,
 		nil,
-	), true
+	)
+	if isConfigured(data.SCPTaskTimeout) {
+		timeout, err := time.ParseDuration(data.SCPTaskTimeout.ValueString())
+		if err != nil {
+			return nil, false, err
+		}
+		if timeout <= 0 {
+			return nil, false, fmt.Errorf("timeout %s must be positive", timeout)
+		}
+		client.SetTaskTimeout(timeout)
+	}
+	return client, true, nil
 }
 
 func newCloudDNSClient(data NetcupProviderModel) (*clouddnsclient.Client, bool, error) {

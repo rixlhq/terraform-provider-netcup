@@ -91,6 +91,7 @@ The provider reads SCP configuration from these environment variables when the c
 | `NETCUP_SCP_ACCESS_TOKEN` | `scp_access_token` | Short-lived Bearer access token for the SCP REST API. |
 | `NETCUP_SCP_REFRESH_TOKEN` | `scp_refresh_token` | Offline refresh token used to obtain or refresh access tokens automatically. |
 | `NETCUP_SCP_BASE_URL` | `scp_base_url` | Optional override for the SCP REST API base URL (default: `https://www.servercontrolpanel.de/scp-core`). |
+| `NETCUP_SCP_TASK_TIMEOUT` | `scp_task_timeout` | How long to wait for an asynchronous SCP task, such as `45m` (default: `30m`). |
 
 Export your offline refresh token (and optionally an initial access token):
 
