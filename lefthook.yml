@@ -23,6 +23,13 @@ pre-commit:
         - "README.md"
         - "tools/docsubcategories/**"
       run: mise exec -- go run ./tools/docsubcategories --check
+    version-sync:
+      glob:
+        - "mise.toml"
+        - "go.mod"
+        - "README.md"
+        - ".github/workflows/ci.yml"
+      run: mise exec -- go test ./tools/versionsync
     terraform-fmt:
       glob: "examples/**/*.tf"
       run: mise exec -- terraform fmt -check -diff {staged_files}
