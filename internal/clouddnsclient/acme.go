@@ -22,7 +22,7 @@ type ACMEChallenge struct {
 	Status string `json:"status"`
 }
 
-// CreateACMEChallenge publishes a challenge. The scope is "@" or a hostname label.
+// CreateACMEChallenge publishes a challenge. The scope is "@" or a hostname relative to the zone.
 // It returns ErrChallengeNotFound if the request succeeded without returning the challenge.
 func (c *Client) CreateACMEChallenge(ctx context.Context, domainID int64, scope, value string) (ACMEChallenge, error) {
 	body := struct {

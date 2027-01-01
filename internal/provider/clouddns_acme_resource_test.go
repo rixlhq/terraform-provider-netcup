@@ -39,7 +39,7 @@ func (m *cloudDNSMock) acme(w http.ResponseWriter, r *http.Request) bool {
 		input.Scope, input.Value, _ = strings.Cut(strings.TrimPrefix(r.URL.Path, acmePath+"/"), "/")
 	}
 	index := slices.Index(m.challenges, input.Scope+"/"+input.Value)
-	body := map[string]any{"success": true, cloudDNSResult: []map[string]string{{"scope": input.Scope, "value": input.Value, "fqdn": "_acme-challenge.www.example.com", "status": "active"}}}
+	body := map[string]any{"success": true, cloudDNSResult: []map[string]string{{"scope": input.Scope, "value": input.Value, "fqdn": "_acme-challenge." + input.Scope + ".example.com", "status": "active"}}}
 	switch {
 	case index < 0:
 		status, body = http.StatusNotFound, map[string]any{"success": false, "errors": []any{}}
@@ -69,19 +69,26 @@ resource "netcup_clouddns_acme_challenge" "test" {
 }
 
 func TestAccCloudDNSACMEChallenge(t *testing.T) {
+	for _, scope := range []string{"www", "a.b"} {
+		t.Run(scope, func(t *testing.T) { testACMEChallengeLifecycle(t, scope) })
+	}
+}
+
+func testACMEChallengeLifecycle(t *testing.T, scope string) {
+	t.Helper()
 	mock := newCloudDNSMock(t)
 	server := httptest.NewServer(mock)
 	defer server.Close()
-	config := cloudDNSACMEConfig(server.URL, "www", acmeValue)
+	config := cloudDNSACMEConfig(server.URL, scope, acmeValue)
 	const name = "netcup_clouddns_acme_challenge.test"
 	resource.Test(t, resource.TestCase{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Steps: []resource.TestStep{
 		{Config: config, Check: resource.ComposeAggregateTestCheckFunc(
-			resource.TestCheckResourceAttr(name, "id", "42/www/"+acmeValue),
-			resource.TestCheckResourceAttr(name, "fqdn", "_acme-challenge.www.example.com"),
+			resource.TestCheckResourceAttr(name, "id", "42/"+scope+"/"+acmeValue),
+			resource.TestCheckResourceAttr(name, "fqdn", "_acme-challenge."+scope+".example.com"),
 			resource.TestCheckResourceAttr(name, "status", "active"),
 		)},
 		{ResourceName: name, ImportState: true, ImportStateVerify: true},
-		{ResourceName: name, ImportState: true, ImportStateId: "42/www/short", ExpectError: regexp.MustCompile("Invalid Import ID")},
+		{ResourceName: name, ImportState: true, ImportStateId: "42/" + scope + "/short", ExpectError: regexp.MustCompile("Invalid Import ID")},
 		// Deleted remotely: the next plan recreates it.
 		{Config: config, PreConfig: mock.set(func(m *cloudDNSMock) { m.challenges = nil }), PlanOnly: true, ExpectNonEmptyPlan: true},
 		{Config: config},
@@ -95,8 +102,9 @@ func TestAccCloudDNSACMEChallengeValidation(t *testing.T) {
 	for _, test := range []struct{ name, scope, value, pattern string }{
 		{"short value", "@", "short", "43-character"},
 		{"padded value", "@", acmeValue[:42] + "=", "43-character"},
-		{"dotted scope", "a.b", acmeValue, "hostname label"},
-		{"empty scope", "", acmeValue, "hostname label"},
+		{"empty label", "a..b", acmeValue, "relative to the zone"},
+		{"challenge prefix", "_acme-challenge.www", acmeValue, `without\s+_acme-challenge`},
+		{"empty scope", "", acmeValue, "relative to the zone"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			resource.Test(t, resource.TestCase{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Steps: []resource.TestStep{{

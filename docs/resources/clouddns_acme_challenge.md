@@ -36,7 +36,7 @@ resource "netcup_clouddns_acme_challenge" "www" {
 ### Required
 
 - `domain_id` (Number) Domain ID from netcup_clouddns_domain.
-- `scope` (String) @ for the zone apex or a single hostname label.
+- `scope` (String) Name that the certificate is for, relative to the zone and without _acme-challenge, such as www or a.b. Use @ for the zone apex.
 - `value` (String) DNS-01 key authorization digest: 43 base64url characters.
 
 ### Read-Only
@@ -68,12 +68,12 @@ import {
 #### Required
 
 - `domain_id` (Number) Domain ID from netcup_clouddns_domain.
-- `scope` (String) @ for the zone apex or a single hostname label.
+- `scope` (String) Name that the certificate is for, relative to the zone and without _acme-challenge, such as www or a.b. Use @ for the zone apex.
 - `value` (String) DNS-01 key authorization digest: 43 base64url characters.
 
 The [`terraform import` command](https://developer.hashicorp.com/terraform/cli/commands/import) can be used, for example:
 
 ```shell
-# Import using domain ID, scope ("@" or a label) and challenge value:
+# Import using domain ID, scope ("@" or a name relative to the zone) and challenge value:
 terraform import netcup_clouddns_acme_challenge.www '12345/www/abcdefghijklmnopqrstuvwxyzABCDEFGHIJ_-01234'
 ```

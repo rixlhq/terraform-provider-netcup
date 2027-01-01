@@ -15,12 +15,15 @@ import (
 )
 
 var (
-	acmeScopePattern = regexp.MustCompile(`^(@|[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)$`)
+	acmeScopePattern = regexp.MustCompile(`^(@|` + acmeLabel + `(\.` + acmeLabel + `)*)$`)
 	acmeValuePattern = regexp.MustCompile(`^[A-Za-z0-9_-]{43}$`)
 )
 
 const (
-	acmeScopeMessage = `scope must be "@" or a single hostname label`
+	// acmeLabel is one hostname label. Underscores are not allowed, which also
+	// rejects the _acme-challenge prefix that CloudDNS adds itself.
+	acmeLabel        = `[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?`
+	acmeScopeMessage = `scope must be "@" or a hostname relative to the zone, without _acme-challenge`
 	acmeValueMessage = "value must be the 43-character base64url DNS-01 digest"
 )
 
@@ -32,7 +35,7 @@ func (r *cloudDNSACMEChallengeResource) Schema(_ context.Context, _ resource.Sch
 		Attributes: map[string]schema.Attribute{
 			"id":         schema.StringAttribute{Computed: true, Description: "Composite domain_id/scope/value.", PlanModifiers: stable},
 			attrDomainID: schema.Int64Attribute{Required: true, Description: "Domain ID from netcup_clouddns_domain.", Validators: []validator.Int64{int64validator.AtLeast(1)}, PlanModifiers: []planmodifier.Int64{int64planmodifier.RequiresReplace()}},
-			"scope":      schema.StringAttribute{Required: true, Description: "@ for the zone apex or a single hostname label.", Validators: []validator.String{stringvalidator.RegexMatches(acmeScopePattern, acmeScopeMessage)}, PlanModifiers: replace},
+			"scope":      schema.StringAttribute{Required: true, Description: "Name that the certificate is for, relative to the zone and without _acme-challenge, such as www or a.b. Use @ for the zone apex.", Validators: []validator.String{stringvalidator.RegexMatches(acmeScopePattern, acmeScopeMessage)}, PlanModifiers: replace},
 			"value":      schema.StringAttribute{Required: true, Description: "DNS-01 key authorization digest: 43 base64url characters.", Validators: []validator.String{stringvalidator.RegexMatches(acmeValuePattern, acmeValueMessage)}, PlanModifiers: replace},
 			"fqdn":       schema.StringAttribute{Computed: true, Description: "Name at which the challenge is published.", PlanModifiers: stable},
 			"status":     schema.StringAttribute{Computed: true, Description: "Challenge status reported by CloudDNS."},
