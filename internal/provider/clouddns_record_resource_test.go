@@ -63,11 +63,13 @@ func TestAccCloudDNSCredentials(t *testing.T) {
  ttl = 300
 }`,
 		`data "netcup_clouddns_domains" "test" {}`,
+		`data "netcup_clouddns_domain" "test" { fqdn = "example.com" }`,
+		`data "netcup_clouddns_record_types" "test" {}`,
 		`data "netcup_clouddns_records" "test" {
  domain_id = 42
 }`,
 	} {
-		t.Run(config[:12], func(t *testing.T) {
+		t.Run(strings.SplitN(config, "{", 2)[0], func(t *testing.T) {
 			resource.Test(t, resource.TestCase{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Steps: []resource.TestStep{{
 				Config: `provider "netcup" { scp_access_token = "scp-token" }
 ` + config,

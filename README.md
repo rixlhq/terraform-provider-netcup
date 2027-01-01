@@ -33,7 +33,7 @@ Built with the modern **Terraform Plugin Framework** (protocol version 6), suppo
 
 | Category | API | Resources | Data Sources |
 | :--- | :--- | :--- | :--- |
-| **CloudDNS** | [CloudDNS REST API](https://www.netcup.com/en/helpcenter/documentation/domain/cloud-dns) | `netcup_clouddns_record` | `netcup_clouddns_domains`, `netcup_clouddns_records` |
+| **CloudDNS** | [CloudDNS REST API](https://www.netcup.com/en/helpcenter/documentation/domain/cloud-dns) | `netcup_clouddns_record` | `netcup_clouddns_domain`, `netcup_clouddns_domains`, `netcup_clouddns_records`, `netcup_clouddns_record_types` |
 | **Servers** | [SCP REST API](https://www.netcup.com/en/helpcenter/documentation/server/rest-api) | `netcup_scp_server`, `netcup_scp_server_action` (also an action) | `netcup_scp_server`, `netcup_scp_servers`, `netcup_scp_server_metrics`, `netcup_scp_server_logs` |
 | **Networking & rDNS** | [SCP REST API](https://www.netcup.com/en/helpcenter/documentation/server/rest-api) | `netcup_scp_rdns`, `netcup_scp_server_interface`, `netcup_scp_failover_ip_v4`, `netcup_scp_failover_ip_v6`, `netcup_scp_user_vlan` | `netcup_scp_rdns_ipv4`, `netcup_scp_rdns_ipv6`, `netcup_scp_server_interface`, `netcup_scp_server_interfaces`, `netcup_scp_user_failoverips_v4`, `netcup_scp_user_failoverips_v6`, `netcup_scp_user_vlan`, `netcup_scp_user_vlans`, `netcup_scp_vlan` |
 | **Firewall** | [SCP REST API](https://www.netcup.com/en/helpcenter/documentation/server/rest-api) | `netcup_scp_user_firewall_policy`, `netcup_scp_server_interface_firewall` | `netcup_scp_user_firewall_policy`, `netcup_scp_user_firewall_policies` |

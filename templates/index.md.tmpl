@@ -46,7 +46,7 @@ Configure CloudDNS credentials, SCP credentials, or both depending on the resour
 
 | Category | Resources | Data Sources | Ephemeral / Functions / Actions |
 | :--- | :--- | :--- | :--- |
-| **CloudDNS** | `netcup_clouddns_record` | `netcup_clouddns_domains`, `netcup_clouddns_records` | — |
+| **CloudDNS** | `netcup_clouddns_record` | `netcup_clouddns_domain`, `netcup_clouddns_domains`, `netcup_clouddns_records`, `netcup_clouddns_record_types` | — |
 | **Servers** | `netcup_scp_server`, `netcup_scp_server_action` | `netcup_scp_server`, `netcup_scp_servers`, `netcup_scp_server_metrics`, `netcup_scp_server_logs` | `netcup_scp_server_action` (action) |
 | **Networking & rDNS** | `netcup_scp_rdns`, `netcup_scp_server_interface`, `netcup_scp_failover_ip_v4`, `netcup_scp_failover_ip_v6`, `netcup_scp_user_vlan` | `netcup_scp_rdns_ipv4`, `netcup_scp_rdns_ipv6`, `netcup_scp_server_interface`, `netcup_scp_server_interfaces`, `netcup_scp_user_failoverips_v4`, `netcup_scp_user_failoverips_v6`, `netcup_scp_user_vlan`, `netcup_scp_user_vlans`, `netcup_scp_vlan` | `provider::netcup::ip_version` |
 | **Firewalls** | `netcup_scp_user_firewall_policy`, `netcup_scp_server_interface_firewall` | `netcup_scp_user_firewall_policy`, `netcup_scp_user_firewall_policies` | — |

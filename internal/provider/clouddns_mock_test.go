@@ -60,6 +60,8 @@ func (m *cloudDNSMock) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	switch r.Method + " " + r.URL.Path {
 	case "GET /v1/domain":
 		result = []map[string]any{{"id": 42, "fqdn": "example.com", "isDnsManaged": true}}
+	case "GET /v1/dns/recordType":
+		result = map[string]any{"type": []string{"A", "AAAA"}}
 	case "GET /v1/domain/42/dns/revision":
 		result = []map[string]any{
 			{cloudDNSIdentifier: "draft", "state": "draft", "serial": nil},

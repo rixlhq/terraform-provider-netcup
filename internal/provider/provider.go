@@ -136,9 +136,11 @@ func (p *NetcupProvider) Resources(ctx context.Context) []func() resource.Resour
 }
 
 func (p *NetcupProvider) DataSources(ctx context.Context) []func() datasource.DataSource {
-	sources := make([]func() datasource.DataSource, 0, 3+len(scp.DataSources()))
+	sources := make([]func() datasource.DataSource, 0, 5+len(scp.DataSources()))
 	sources = append(sources,
+		NewCloudDNSDomainDataSource,
 		NewCloudDNSDomainsDataSource,
+		NewCloudDNSRecordTypesDataSource,
 		NewCloudDNSRecordsDataSource,
 		NewScpServerMetricsDataSource,
 	)
