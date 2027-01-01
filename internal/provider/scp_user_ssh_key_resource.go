@@ -60,7 +60,6 @@ func userSshKeyResourceSchema() schema.Schema {
 			"key": schema.StringAttribute{
 				MarkdownDescription: "The public SSH key.",
 				Required:            true,
-				Sensitive:           true,
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.RequiresReplace(),
 				},
