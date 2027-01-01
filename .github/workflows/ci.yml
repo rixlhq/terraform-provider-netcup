@@ -49,3 +49,26 @@ jobs:
             run: |
               go run ./tools/docsubcategories --check
               terraform fmt -check -recursive -diff examples/
+
+  opentofu:
+    name: Acceptance (OpenTofu)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: 'go.mod'
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
+        with:
+          tofu_version: '1.13.11'
+          tofu_wrapper: false
+      - name: Run acceptance tests with OpenTofu
+        env:
+          TF_ACC: "1"
+          TF_ACC_PROVIDER_HOST: registry.opentofu.org
+        run: TF_ACC_TERRAFORM_PATH="$(command -v tofu)" go test -race -timeout=10m ./...
