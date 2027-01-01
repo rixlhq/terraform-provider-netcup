@@ -1,6 +1,7 @@
 package provider_test
 
 import (
+	"encoding/json"
 	"net/http"
 	"os"
 	"regexp"
@@ -22,7 +23,7 @@ const (
 var (
 	// guideRowRe matches a row like "| `/api/v1/x` | `GET`, `PUT` |". Rows of
 	// the action table name the action and method first.
-	guideRowRe       = regexp.MustCompile("(?m)^\\| `(/api/[^`]+)` \\| ([^|]+) \\|")
+	guideRowRe       = regexp.MustCompile("(?m)^\\| `(/(?:api|v1)/[^`]+)` \\| ([^|]+) \\|")
 	guideActionRowRe = regexp.MustCompile("(?m)^\\| `[a-z_]+` \\| `([A-Z]+)` \\| `(/api/[^`]+)` \\|")
 	guideMethodRe    = regexp.MustCompile("`([A-Z]+)`")
 	quotedParamRe    = regexp.MustCompile(`\\\{[^{}]+\\\}`)
@@ -46,13 +47,15 @@ func TestDocsConformance_objectsAreListed(t *testing.T) {
 func TestDocsConformance_operationsAreListed(t *testing.T) {
 	t.Parallel()
 	listed := guideOperations(t)
-	for op := range collectAllSpecOps(loadParitySpec(t)) {
-		found := false
-		for _, entry := range listed {
-			found = found || entry.method == op.method && entry.path.MatchString(op.path)
-		}
-		if !found {
-			t.Errorf("api-coverage.md does not mention %s %s", op.method, op.path)
+	for _, api := range []string{"scp", "clouddns"} {
+		for _, op := range baselineOperations(t, api) {
+			found := false
+			for _, entry := range listed {
+				found = found || entry.method == op.method && entry.path.MatchString(op.path)
+			}
+			if !found {
+				t.Errorf("api-coverage.md does not mention %s %s of the %s API", op.method, op.path, api)
+			}
 		}
 	}
 }
@@ -92,6 +95,30 @@ func registeredObjects(t *testing.T) []docObject {
 		var meta action.MetadataResponse
 		factory().Metadata(ctx, action.MetadataRequest{ProviderTypeName: testProviderType}, &meta)
 		add("actions", meta.TypeName)
+	}
+	return out
+}
+
+// baselineOperations decodes only paths and methods, because the schemas of the
+// two APIs differ in ways the SCP parity types do not model.
+func baselineOperations(t *testing.T, api string) []openAPIOp {
+	t.Helper()
+	var spec struct {
+		Paths map[string]map[string]json.RawMessage `json:"paths"`
+	}
+	if err := json.Unmarshal([]byte(readDoc(t, "../../tools/openapidrift/baseline/"+api+".json")), &spec); err != nil {
+		t.Fatal(err)
+	}
+	var out []openAPIOp
+	for path, item := range spec.Paths {
+		for method := range item {
+			if supportedHTTPMethods[method] {
+				out = append(out, openAPIOp{strings.ToUpper(method), path})
+			}
+		}
+	}
+	if len(out) == 0 {
+		t.Fatalf("no operations in the %s baseline", api)
 	}
 	return out
 }
