@@ -34,8 +34,8 @@ resource "netcup_scp_server_interface_firewall" "example" {
 ### Optional
 
 - `active` (Boolean) Whether the firewall is active.
-- `copied_policy_ids` (List of Number) IDs of copied firewall policies to apply.
-- `user_policy_ids` (List of Number) IDs of user-defined firewall policies to apply.
+- `copied_policy_ids` (List of Number) IDs of copied firewall policies to apply. Omit to keep the attached policies; set to [] to detach them.
+- `user_policy_ids` (List of Number) IDs of user-defined firewall policies to apply. Omit to keep the attached policies; set to [] to detach them.
 
 ### Read-Only
 

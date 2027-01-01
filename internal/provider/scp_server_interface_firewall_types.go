@@ -80,13 +80,13 @@ var scpServerInterfaceFirewallSchemaAttributes = map[string]schema.Attribute{
 		Computed:    true,
 	},
 	"copied_policy_ids": schema.ListAttribute{
-		Description: "IDs of copied firewall policies to apply.",
+		Description: "IDs of copied firewall policies to apply. Omit to keep the attached policies; set to [] to detach them.",
 		Optional:    true,
 		Computed:    true,
 		ElementType: types.Int64Type,
 	},
 	"user_policy_ids": schema.ListAttribute{
-		Description: "IDs of user-defined firewall policies to apply.",
+		Description: "IDs of user-defined firewall policies to apply. Omit to keep the attached policies; set to [] to detach them.",
 		Optional:    true,
 		Computed:    true,
 		ElementType: types.Int64Type,
