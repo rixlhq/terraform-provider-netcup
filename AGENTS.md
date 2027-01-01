@@ -18,6 +18,9 @@ mise run lint        # golangci-lint run ./...
 mise run fmt         # gofmt -s -w -e .
 mise run docs        # patch OpenAPI descriptions, run tfplugindocs, apply subcategories
 mise run docs-check  # verify subcategories, examples, imports, links, and terraform fmt
+mise run examples-check        # terraform validate every example against the local provider
+mise run docs-generated-check  # fail if docs/ is stale (regenerates without the OpenAPI fetch)
+mise run testacc-tofu          # acceptance tests with OpenTofu
 ```
 
 For exercising SCP data sources and resources against a local mock SCP API, see `.agents/skills/testing-terraform-provider-netcup/SKILL.md`.

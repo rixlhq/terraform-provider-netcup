@@ -49,6 +49,15 @@ jobs:
             run: |
               go run ./tools/docsubcategories --check
               terraform fmt -check -recursive -diff examples/
+      - name: Validate examples
+        run: go run ./tools/examplescheck
+      # Runs after the parallel checks because it rewrites docs/ in place.
+      - name: Check generated docs are up to date
+        run: |
+          go run github.com/hashicorp/terraform-plugin-docs/cmd/tfplugindocs@v0.25.0 generate --provider-name netcup
+          go run ./tools/docsubcategories
+          git diff --exit-code docs/
+          test -z "$(git ls-files --others --exclude-standard docs/)"
 
   opentofu:
     name: Acceptance (OpenTofu)

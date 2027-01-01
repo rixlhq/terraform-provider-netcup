@@ -64,6 +64,19 @@ run = [
   "terraform fmt -check -recursive -diff examples/",
 ]
 
+[tasks.examples-check]
+description = "Validate every example configuration against the locally built provider"
+run = "go run ./tools/examplescheck"
+
+[tasks.docs-generated-check]
+description = "Fail if docs/ differs from what templates, examples, and schemas generate (no OpenAPI fetch)"
+run = [
+  "tfplugindocs generate --provider-name netcup",
+  "go run ./tools/docsubcategories",
+  "git diff --exit-code docs/",
+  'test -z "$(git ls-files --others --exclude-standard docs/)"',
+]
+
 [tasks.default]
 description = "Default local development check"
 run = [
