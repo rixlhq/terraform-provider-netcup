@@ -116,6 +116,7 @@ func (p *NetcupProvider) Configure(ctx context.Context, req provider.ConfigureRe
 
 func (p *NetcupProvider) Resources(ctx context.Context) []func() resource.Resource {
 	return []func() resource.Resource{
+		NewCloudDNSACMEChallengeResource,
 		NewCloudDNSRecordResource,
 		NewScpServerResource,
 		NewScpServerActionResource,

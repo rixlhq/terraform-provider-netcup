@@ -36,6 +36,7 @@ var (
 			"scp_server_action": categoryServers,
 		},
 		dirResources: {
+			"clouddns_acme_challenge":       categoryCloudDNS,
 			"clouddns_record":               categoryCloudDNS,
 			"scp_server":                    categoryServers,
 			"scp_server_action":             categoryServers,

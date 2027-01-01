@@ -121,6 +121,9 @@ func (c *Client) attempt(ctx context.Context, method, path string, body []byte) 
 	if hint.retry {
 		hint.after = parseRetryAfter(response.Header.Get("Retry-After"))
 	}
+	if method == http.MethodDelete && response.StatusCode == http.StatusNoContent {
+		return envelope{}, hint, nil
+	}
 	result, err := c.decode(response.StatusCode, data)
 	return result, hint, err
 }

@@ -15,7 +15,7 @@ This guide maps every REST and OAuth 2.0 / OIDC endpoint used by the Terraform P
 
 | API | Base URL (Default) | Resources | Data Sources | Ephemeral Resources | Functions | Actions |
 | :--- | :--- | ---: | ---: | ---: | ---: | ---: |
-| **CloudDNS REST API** | `https://api.netcup.com` | 1 | 4 | — | — | — |
+| **CloudDNS REST API** | `https://api.netcup.com` | 2 | 4 | — | — | — |
 | **SCP REST API** | `https://www.servercontrolpanel.de/scp-core` | 15 | 38 | — | — | 1 |
 | **SCP OAuth 2.0 / OIDC** | `https://www.servercontrolpanel.de/realms/scp` | — | — | 1 | — | — |
 | **Local Helper** | — | — | — | — | 1 (`provider::netcup::ip_version`) | — |
@@ -34,6 +34,8 @@ Base URL: `https://api.netcup.com` (override with `clouddns_base_url` / `NETCUP_
 | `/v1/domain/{domainId}/dns/revision` | `GET` | [`netcup_clouddns_records`](../data-sources/clouddns_records.md), [`netcup_clouddns_record`](../resources/clouddns_record.md) | Data source / internal | Lists zone revisions to locate the active/latest revision. |
 | `/v1/domain/{domainId}/dns/revision/{revisionId}/record` | `GET` | [`netcup_clouddns_records`](../data-sources/clouddns_records.md), [`netcup_clouddns_record`](../resources/clouddns_record.md) | Data source / resource read | Lists records in a specific revision. |
 | `/v1/domain/{domainId}/changeset` | `POST` | [`netcup_clouddns_record`](../resources/clouddns_record.md) | Resource create / update / delete | Atomic changeset with `autoCommit: true` and `strict: true`. |
+| `/v1/domain/{domainId}/acme/challenge` | `POST` | [`netcup_clouddns_acme_challenge`](../resources/clouddns_acme_challenge.md) | Resource create | Publishes one DNS-01 challenge. |
+| `/v1/domain/{domainId}/acme/challenge/{scope}/{value}` | `GET`, `DELETE` | [`netcup_clouddns_acme_challenge`](../resources/clouddns_acme_challenge.md) | Resource read / delete | Challenges are immutable; changes force replacement. |
 
 Reads are retried on transport errors, HTTP `429` and `5xx` (honouring `Retry-After`); writes are never retried. Record changes are serialized per domain within one Terraform run.
 
@@ -49,6 +51,7 @@ The provider commits atomic changesets to the active revision, so it does not ma
 | `/v1/domain/{domainId}/dns/revision/{revisionId}/commit` | `POST` | Draft revision commit. |
 | `/v1/domain/{domainId}/dns/revision/{revisionId}/record` | `POST` | Draft record create. |
 | `/v1/domain/{domainId}/dns/revision/{revisionId}/record/{recordId}` | `GET`, `DELETE` | Single record read and draft record delete. |
+| `/v1/domain/{domainId}/acme/challenge` | `GET` | Challenge list; the resource reads its own challenge directly. |
 | `/v1/openapi.json` | `GET` | API specification. |
 
 ---
