@@ -40,18 +40,14 @@ func isConfigured(v types.String) bool {
 
 func newSCPClient(data NetcupProviderModel) (*scpclient.Client, bool, error) {
 	hasSCP := isConfigured(data.SCPAccessToken) || isConfigured(data.SCPRefreshToken)
-	if !hasSCP {
+	if !hasSCP || len(unknownSCPSettings(data)) > 0 {
 		return nil, false, nil
 	}
 
-	baseURL := ""
-	if !data.SCPBaseURL.IsNull() && !data.SCPBaseURL.IsUnknown() {
-		baseURL = data.SCPBaseURL.ValueString()
-	}
 	client := scpclient.New(
 		data.SCPAccessToken.ValueString(),
 		data.SCPRefreshToken.ValueString(),
-		baseURL,
+		data.SCPBaseURL.ValueString(),
 		nil,
 	)
 	if isConfigured(data.SCPTaskTimeout) {
@@ -68,7 +64,7 @@ func newSCPClient(data NetcupProviderModel) (*scpclient.Client, bool, error) {
 }
 
 func newCloudDNSClient(data NetcupProviderModel) (*clouddnsclient.Client, bool, error) {
-	if !isConfigured(data.CloudDNSAPIKey) {
+	if !isConfigured(data.CloudDNSAPIKey) || len(unknownCloudDNSSettings(data)) > 0 {
 		return nil, false, nil
 	}
 	c, err := clouddnsclient.New(data.CloudDNSAPIKey.ValueString(), data.CloudDNSBaseURL.ValueString(), nil)
