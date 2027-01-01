@@ -35,16 +35,23 @@ resource "netcup_scp_user" "example" {
 
 ### Optional
 
+> **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
+
 - `api_ip_login_restrictions` (String) Comma-separated list of IP addresses allowed for API login.
-- `company` (String) Company name.
-- `old_password` (String, Sensitive) Old password, required when changing the password.
-- `password` (String, Sensitive) New password for the account.
+- `old_password` (String, Sensitive) Current password, required by the API when changing `password`. Stored in Terraform state; prefer `old_password_wo` on Terraform / OpenTofu >= 1.11.
+- `old_password_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Current password, required by the API when changing `password_wo`. Write-only alternative to `old_password` that is never stored in Terraform state. Requires `password_wo` (Terraform / OpenTofu >= 1.11).
+- `password` (String, Sensitive) New password for the account. Sent only when the value changes. Stored in Terraform state; prefer `password_wo` on Terraform / OpenTofu >= 1.11.
+- `password_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) New password for the account. Write-only alternative to `password` that is never stored in Terraform state. Requires `password_wo_version` (Terraform / OpenTofu >= 1.11).
+- `password_wo_version` (Number) Trigger version for `password_wo`. Change this value to send `password_wo` again.
 - `passwordless_mode` (Boolean) Whether passwordless mode is enabled.
 - `show_nickname` (Boolean) Whether to show the server nickname.
-- `soap_webservice_password` (String, Sensitive) Password for the SOAP web service.
+- `soap_webservice_password` (String, Sensitive) Password for the SOAP web service. Sent only when the value changes. Stored in Terraform state; prefer `soap_webservice_password_wo` on Terraform / OpenTofu >= 1.11.
+- `soap_webservice_password_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Password for the SOAP web service. Write-only alternative to `soap_webservice_password` that is never stored in Terraform state. Requires `soap_webservice_password_wo_version` (Terraform / OpenTofu >= 1.11).
+- `soap_webservice_password_wo_version` (Number) Trigger version for `soap_webservice_password_wo`. Change this value to send `soap_webservice_password_wo` again.
 
 ### Read-Only
 
+- `company` (String) Company name. Read-only because the SCP API does not accept changes to it.
 - `email` (String) Email address.
 - `firstname` (String) First name.
 - `id` (Number) User ID echoed from the API.
