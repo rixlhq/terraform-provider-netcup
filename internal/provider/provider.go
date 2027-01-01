@@ -94,6 +94,11 @@ func (p *NetcupProvider) Configure(ctx context.Context, req provider.ConfigureRe
 		return
 	}
 
+	resp.Diagnostics.Append(unknownSettingDiagnostics(data, hasSCP || hasCloud)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
 	if !hasSCP && !hasCloud {
 		resp.Diagnostics.AddError(
 			"Missing Credentials",
