@@ -112,6 +112,7 @@ func (r *ScpServerInterfaceResource) Configure(_ context.Context, req resource.C
 }
 
 func (r *ScpServerInterfaceResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+	defer saveIdentity(ctx, resp.Identity, &resp.State, &resp.Diagnostics)
 	if r.client == nil {
 		resp.Diagnostics.AddError("Missing SCP Client", "Configure the provider with scp_access_token or scp_refresh_token to use this resource.")
 		return
@@ -123,11 +124,10 @@ func (r *ScpServerInterfaceResource) Create(ctx context.Context, req resource.Cr
 		return
 	}
 
-	createBody := map[string]any{
+	body, err := json.Marshal(map[string]any{
 		"vlanId":        plan.VlanId.ValueInt64(),
 		"networkDriver": strings.ToUpper(plan.NetworkDriver.ValueString()),
-	}
-	body, err := json.Marshal(createBody)
+	})
 	if err != nil {
 		resp.Diagnostics.AddError("Request Body Error", err.Error())
 		return
@@ -165,6 +165,7 @@ func (r *ScpServerInterfaceResource) Create(ctx context.Context, req resource.Cr
 }
 
 func (r *ScpServerInterfaceResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
+	defer saveIdentity(ctx, resp.Identity, &resp.State, &resp.Diagnostics)
 	if r.client == nil {
 		resp.Diagnostics.AddError("Missing SCP Client", "Configure the provider with scp_access_token or scp_refresh_token to use this resource.")
 		return
@@ -210,6 +211,7 @@ func (r *ScpServerInterfaceResource) Read(ctx context.Context, req resource.Read
 }
 
 func (r *ScpServerInterfaceResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+	defer saveIdentity(ctx, resp.Identity, &resp.State, &resp.Diagnostics)
 	if r.client == nil {
 		resp.Diagnostics.AddError("Missing SCP Client", "Configure the provider with scp_access_token or scp_refresh_token to use this resource.")
 		return
@@ -222,10 +224,7 @@ func (r *ScpServerInterfaceResource) Update(ctx context.Context, req resource.Up
 		return
 	}
 
-	updateBody := map[string]any{
-		"driver": strings.ToUpper(plan.NetworkDriver.ValueString()),
-	}
-	body, err := json.Marshal(updateBody)
+	body, err := json.Marshal(map[string]any{"driver": strings.ToUpper(plan.NetworkDriver.ValueString())})
 	if err != nil {
 		resp.Diagnostics.AddError("Request Body Error", err.Error())
 		return
@@ -273,7 +272,8 @@ func (r *ScpServerInterfaceResource) Delete(ctx context.Context, req resource.De
 }
 
 func (r *ScpServerInterfaceResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
-	serverID, mac, err := parseServerMACImportID(req.ID)
+	defer saveIdentity(ctx, resp.Identity, &resp.State, &resp.Diagnostics)
+	serverID, mac, err := parseServerMACImport(req)
 	if err != nil {
 		resp.Diagnostics.AddError("Invalid Import ID", err.Error())
 		return

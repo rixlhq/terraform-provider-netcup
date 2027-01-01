@@ -66,6 +66,7 @@ func (r *scpUserArtifactUploadResource) Configure(_ context.Context, req resourc
 }
 
 func (r *scpUserArtifactUploadResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+	defer saveIdentity(ctx, resp.Identity, &resp.State, &resp.Diagnostics)
 	var data scpUserArtifactUploadModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
 	if resp.Diagnostics.HasError() {
@@ -99,6 +100,7 @@ func (r *scpUserArtifactUploadResource) Create(ctx context.Context, req resource
 }
 
 func (r *scpUserArtifactUploadResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
+	defer saveIdentity(ctx, resp.Identity, &resp.State, &resp.Diagnostics)
 	var state scpUserArtifactUploadModel
 	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
 	if resp.Diagnostics.HasError() {
@@ -128,6 +130,7 @@ func (r *scpUserArtifactUploadResource) Read(ctx context.Context, req resource.R
 }
 
 func (r *scpUserArtifactUploadResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+	defer saveIdentity(ctx, resp.Identity, &resp.State, &resp.Diagnostics)
 	var plan, state scpUserArtifactUploadModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
 	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
@@ -176,13 +179,19 @@ func (r *scpUserArtifactUploadResource) Delete(ctx context.Context, req resource
 }
 
 func (r *scpUserArtifactUploadResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
+	defer saveIdentity(ctx, resp.Identity, &resp.State, &resp.Diagnostics)
+	id, err := importID(req, artifactIdentity)
+	if err != nil {
+		resp.Diagnostics.AddError("Invalid Import Identity", err.Error())
+		return
+	}
 	if !r.requireClient(&resp.Diagnostics) {
 		return
 	}
 
-	parts := strings.SplitN(req.ID, "/", 2)
+	parts := strings.SplitN(id, "/", 2)
 	if len(parts) != 2 || parts[1] == "" {
-		resp.Diagnostics.AddError("Invalid Import ID", fmt.Sprintf("Expected {user_id}/{key}, got %q.", req.ID))
+		resp.Diagnostics.AddError("Invalid Import ID", fmt.Sprintf("Expected {user_id}/{key}, got %q.", id))
 		return
 	}
 	userID, err := strconv.ParseInt(parts[0], 10, 64)

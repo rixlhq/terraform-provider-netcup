@@ -53,6 +53,22 @@ func serveRemote(rec *scpRecorder, w http.ResponseWriter, _ *http.Request, _ str
 	_, _ = io.WriteString(w, rec.remote)
 }
 
+// newSCPReadMock serves fixed JSON documents by API path.
+func newSCPReadMock(t *testing.T, documents map[string]string) string {
+	t.Helper()
+	_, config := newSCPRecorder(t, "", func(_ *scpRecorder, w http.ResponseWriter, r *http.Request, _ string) {
+		document, ok := documents[strings.TrimPrefix(r.URL.Path, "/scp-core/api/v1")]
+		if !ok {
+			http.NotFound(w, r)
+			return
+		}
+		if _, err := w.Write([]byte(document)); err != nil {
+			t.Error(err)
+		}
+	})
+	return config
+}
+
 func (rec *scpRecorder) setRemote(remote string) func() {
 	return func() {
 		rec.mu.Lock()

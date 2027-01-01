@@ -30,12 +30,12 @@ func (r *cloudDNSACMEChallengeResource) Schema(_ context.Context, _ resource.Sch
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "Publishes one ACME DNS-01 challenge through netcup CloudDNS. Every change replaces the challenge. Requires clouddns_api_key. Import with domain_id/scope/value.",
 		Attributes: map[string]schema.Attribute{
-			"id":        schema.StringAttribute{Computed: true, Description: "Composite domain_id/scope/value.", PlanModifiers: stable},
-			"domain_id": schema.Int64Attribute{Required: true, Description: "Domain ID from netcup_clouddns_domain.", Validators: []validator.Int64{int64validator.AtLeast(1)}, PlanModifiers: []planmodifier.Int64{int64planmodifier.RequiresReplace()}},
-			"scope":     schema.StringAttribute{Required: true, Description: "@ for the zone apex or a single hostname label.", Validators: []validator.String{stringvalidator.RegexMatches(acmeScopePattern, acmeScopeMessage)}, PlanModifiers: replace},
-			"value":     schema.StringAttribute{Required: true, Description: "DNS-01 key authorization digest: 43 base64url characters.", Validators: []validator.String{stringvalidator.RegexMatches(acmeValuePattern, acmeValueMessage)}, PlanModifiers: replace},
-			"fqdn":      schema.StringAttribute{Computed: true, Description: "Name at which the challenge is published.", PlanModifiers: stable},
-			"status":    schema.StringAttribute{Computed: true, Description: "Challenge status reported by CloudDNS."},
+			"id":         schema.StringAttribute{Computed: true, Description: "Composite domain_id/scope/value.", PlanModifiers: stable},
+			attrDomainID: schema.Int64Attribute{Required: true, Description: "Domain ID from netcup_clouddns_domain.", Validators: []validator.Int64{int64validator.AtLeast(1)}, PlanModifiers: []planmodifier.Int64{int64planmodifier.RequiresReplace()}},
+			"scope":      schema.StringAttribute{Required: true, Description: "@ for the zone apex or a single hostname label.", Validators: []validator.String{stringvalidator.RegexMatches(acmeScopePattern, acmeScopeMessage)}, PlanModifiers: replace},
+			"value":      schema.StringAttribute{Required: true, Description: "DNS-01 key authorization digest: 43 base64url characters.", Validators: []validator.String{stringvalidator.RegexMatches(acmeValuePattern, acmeValueMessage)}, PlanModifiers: replace},
+			"fqdn":       schema.StringAttribute{Computed: true, Description: "Name at which the challenge is published.", PlanModifiers: stable},
+			"status":     schema.StringAttribute{Computed: true, Description: "Challenge status reported by CloudDNS."},
 		},
 	}
 }

@@ -112,7 +112,7 @@ func (r *scpCrudResource) applyIdFromAttr(base, v tftypes.Value) tftypes.Value {
 	return tftypes.NewValue(v.Type(), obj)
 }
 
-func (r *scpCrudResource) valueAsString(v tftypes.Value) (string, error) {
+func primitiveString(v tftypes.Value) (string, error) {
 	if v.IsNull() || !v.IsKnown() {
 		return "", errors.New("value is null or unknown")
 	}

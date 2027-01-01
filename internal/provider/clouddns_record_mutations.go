@@ -11,6 +11,7 @@ import (
 )
 
 func (r *cloudDNSRecordResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+	defer saveIdentity(ctx, resp.Identity, &resp.State, &resp.Diagnostics)
 	var data cloudDNSRecordModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
 	if resp.Diagnostics.HasError() {
@@ -27,6 +28,7 @@ func (r *cloudDNSRecordResource) Create(ctx context.Context, req resource.Create
 }
 
 func (r *cloudDNSRecordResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+	defer saveIdentity(ctx, resp.Identity, &resp.State, &resp.Diagnostics)
 	var data, old cloudDNSRecordModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
 	resp.Diagnostics.Append(req.State.Get(ctx, &old)...)

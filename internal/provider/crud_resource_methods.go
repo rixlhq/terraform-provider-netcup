@@ -19,6 +19,7 @@ func (r *scpCrudResource) ValidateConfig(ctx context.Context, req resource.Valid
 }
 
 func (r *scpCrudResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+	defer saveIdentity(ctx, resp.Identity, &resp.State, &resp.Diagnostics)
 	if r.client == nil {
 		resp.Diagnostics.AddError("Missing SCP Client", "Configure the provider with scp_access_token or scp_refresh_token to use this resource.")
 		return
@@ -75,6 +76,7 @@ func (r *scpCrudResource) resolveCreatedState(ctx context.Context, plan tftypes.
 }
 
 func (r *scpCrudResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
+	defer saveIdentity(ctx, resp.Identity, &resp.State, &resp.Diagnostics)
 	if r.client == nil {
 		resp.Diagnostics.AddError("Missing SCP Client", "Configure the provider with scp_access_token or scp_refresh_token to use this resource.")
 		return
@@ -96,6 +98,7 @@ func (r *scpCrudResource) Read(ctx context.Context, req resource.ReadRequest, re
 }
 
 func (r *scpCrudResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+	defer saveIdentity(ctx, resp.Identity, &resp.State, &resp.Diagnostics)
 	if r.client == nil {
 		resp.Diagnostics.AddError("Missing SCP Client", "Configure the provider with scp_access_token or scp_refresh_token to use this resource.")
 		return
@@ -183,16 +186,22 @@ func (r *scpCrudResource) Delete(ctx context.Context, req resource.DeleteRequest
 }
 
 func (r *scpCrudResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
+	defer saveIdentity(ctx, resp.Identity, &resp.State, &resp.Diagnostics)
+	id, err := importID(req, r.spec.importIDAttrs)
+	if err != nil {
+		resp.Diagnostics.AddError("Invalid Import Identity", err.Error())
+		return
+	}
 	if len(r.spec.importIDAttrs) == 0 {
 		resp.Diagnostics.AddError("Import Not Supported", fmt.Sprintf("Resource %q does not support import.", r.spec.typeName))
 		return
 	}
 
-	parts := strings.SplitN(req.ID, "/", len(r.spec.importIDAttrs))
+	parts := strings.SplitN(id, "/", len(r.spec.importIDAttrs))
 	if len(parts) != len(r.spec.importIDAttrs) {
 		resp.Diagnostics.AddError(
 			"Invalid Import ID",
-			fmt.Sprintf("Expected %d slash-separated part(s) (%s), got %q.", len(r.spec.importIDAttrs), strings.Join(r.spec.importIDAttrs, "/"), req.ID),
+			fmt.Sprintf("Expected %d slash-separated part(s) (%s), got %q.", len(r.spec.importIDAttrs), strings.Join(r.spec.importIDAttrs, "/"), id),
 		)
 		return
 	}

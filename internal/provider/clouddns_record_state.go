@@ -7,12 +7,14 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/rixlhq/terraform-provider-netcup/internal/clouddnsclient"
 )
 
 func (r *cloudDNSRecordResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
+	defer saveIdentity(ctx, resp.Identity, &resp.State, &resp.Diagnostics)
 	var data cloudDNSRecordModel
 	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
 	if resp.Diagnostics.HasError() {
@@ -40,43 +42,40 @@ func (r *cloudDNSRecordResource) Read(ctx context.Context, req resource.ReadRequ
 }
 
 func (r *cloudDNSRecordResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
-	parts := strings.Split(req.ID, "/")
-	if len(parts) == 2 && parts[1] != "" {
-		domainID, err := strconv.ParseInt(parts[0], 10, 64)
-		if err != nil || domainID < 1 {
-			resp.Diagnostics.AddError("Invalid Import ID", "domain_id must be a positive integer.")
-			return
-		}
-		data := cloudDNSRecordModel{ID: types.StringValue(req.ID), DomainID: types.Int64Value(domainID)}
-		resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	defer saveIdentity(ctx, resp.Identity, &resp.State, &resp.Diagnostics)
+	var data cloudDNSRecordModel
+	if req.ID == "" && req.Identity != nil {
+		// Names may contain slashes, so the identity is not turned into an import ID.
+		resp.Diagnostics.Append(req.Identity.GetAttribute(ctx, path.Root(attrDomainID), &data.DomainID)...)
+		resp.Diagnostics.Append(req.Identity.GetAttribute(ctx, path.Root("name"), &data.Name)...)
+		resp.Diagnostics.Append(req.Identity.GetAttribute(ctx, path.Root("type"), &data.Type)...)
+		resp.Diagnostics.Append(req.Identity.GetAttribute(ctx, path.Root("rdata"), &data.RData)...)
+	} else if err := parseCloudDNSImportID(req.ID, &data); err != nil {
+		resp.Diagnostics.AddError("Invalid Import ID", err.Error())
+	}
+	if resp.Diagnostics.HasError() {
 		return
 	}
+	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+}
 
-	// Support composite format: domain_id/name/type/rdata
-	if len(parts) >= 4 {
-		domainID, err := strconv.ParseInt(parts[0], 10, 64)
-		if err != nil || domainID < 1 {
-			resp.Diagnostics.AddError("Invalid Import ID", "domain_id must be a positive integer.")
-			return
-		}
-		name := parts[1]
-		recType := strings.ToUpper(parts[2])
-		rdata := strings.Join(parts[3:], "/")
-		data := cloudDNSRecordModel{
-			ID:       types.StringValue(req.ID),
-			DomainID: types.Int64Value(domainID),
-			Name:     types.StringValue(name),
-			Type:     types.StringValue(recType),
-			RData:    types.StringValue(rdata),
-		}
-		resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
-		return
+func parseCloudDNSImportID(id string, data *cloudDNSRecordModel) error {
+	parts := strings.SplitN(id, "/", 4)
+	if (len(parts) != 2 || parts[1] == "") && len(parts) != 4 {
+		return errors.New("expected either domain_id/record_identifier (e.g. '12345/rec-uuid') or domain_id/name/type/rdata (e.g. '12345/www/A/192.0.2.1')")
 	}
-
-	resp.Diagnostics.AddError(
-		"Invalid Import ID",
-		"Expected either domain_id/record_identifier (e.g. '12345/rec-uuid') or domain_id/name/type/rdata (e.g. '12345/www/A/192.0.2.1').",
-	)
+	domainID, err := strconv.ParseInt(parts[0], 10, 64)
+	if err != nil || domainID < 1 {
+		return errors.New("domain_id must be a positive integer")
+	}
+	data.ID = types.StringValue(id)
+	data.DomainID = types.Int64Value(domainID)
+	if len(parts) == 4 {
+		data.Name = types.StringValue(parts[1])
+		data.Type = types.StringValue(strings.ToUpper(parts[2]))
+		data.RData = types.StringValue(parts[3])
+	}
+	return nil
 }
 
 func findCloudDNSRecord(data cloudDNSRecordModel, records []clouddnsclient.Record) *clouddnsclient.Record {

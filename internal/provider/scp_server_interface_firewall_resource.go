@@ -53,6 +53,7 @@ func (r *ScpServerInterfaceFirewallResource) Configure(_ context.Context, req re
 }
 
 func (r *ScpServerInterfaceFirewallResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+	defer saveIdentity(ctx, resp.Identity, &resp.State, &resp.Diagnostics)
 	var data scpServerInterfaceFirewallResourceModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
 	if resp.Diagnostics.HasError() {
@@ -75,6 +76,7 @@ func (r *ScpServerInterfaceFirewallResource) Create(ctx context.Context, req res
 }
 
 func (r *ScpServerInterfaceFirewallResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
+	defer saveIdentity(ctx, resp.Identity, &resp.State, &resp.Diagnostics)
 	var data scpServerInterfaceFirewallResourceModel
 	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
 	if resp.Diagnostics.HasError() {
@@ -96,6 +98,7 @@ func (r *ScpServerInterfaceFirewallResource) Read(ctx context.Context, req resou
 }
 
 func (r *ScpServerInterfaceFirewallResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+	defer saveIdentity(ctx, resp.Identity, &resp.State, &resp.Diagnostics)
 	var data scpServerInterfaceFirewallResourceModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
 	if resp.Diagnostics.HasError() {
@@ -138,7 +141,8 @@ func (r *ScpServerInterfaceFirewallResource) Delete(ctx context.Context, req res
 }
 
 func (r *ScpServerInterfaceFirewallResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
-	serverID, mac, err := parseServerMACImportID(req.ID)
+	defer saveIdentity(ctx, resp.Identity, &resp.State, &resp.Diagnostics)
+	serverID, mac, err := parseServerMACImport(req)
 	if err != nil {
 		resp.Diagnostics.AddError("Invalid Import ID", err.Error())
 		return
