@@ -25,6 +25,7 @@ const (
 	dirResources       = "resources"
 	dirDataSources     = "data-sources"
 	dirActions         = "actions"
+	dirListResources   = "list-resources"
 	minFrontmatterPart = 3
 )
 
@@ -34,6 +35,17 @@ var (
 	subcategories = map[string]map[string]string{
 		dirActions: {
 			"scp_server_action": categoryServers,
+		},
+		dirListResources: {
+			"clouddns_record":               categoryCloudDNS,
+			"scp_server":                    categoryServers,
+			"scp_failover_ip_v4":            categoryNetworking,
+			"scp_failover_ip_v6":            categoryNetworking,
+			"scp_user_vlan":                 categoryNetworking,
+			"scp_user_firewall_policy":      categoryFirewall,
+			"scp_server_interface_firewall": categoryFirewall,
+			"scp_server_snapshot":           categoryStorage,
+			"scp_user_ssh_key":              categoryUser,
 		},
 		dirResources: {
 			"clouddns_acme_challenge":       categoryCloudDNS,
@@ -152,7 +164,7 @@ func reportAndExit(res result) {
 
 func applySubcategories(root string, checkOnly bool) (result, error) {
 	var res result
-	for _, category := range []string{dirResources, dirDataSources, dirActions} {
+	for _, category := range []string{dirResources, dirDataSources, dirActions, dirListResources} {
 		if err := processCategory(root, category, checkOnly, &res); err != nil {
 			return res, err
 		}

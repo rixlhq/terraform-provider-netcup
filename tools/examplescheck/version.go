@@ -39,10 +39,26 @@ func (v version) String() string {
 	return fmt.Sprintf("%d.%d.%d", v[0], v[1], v[2])
 }
 
-// minimumVersion returns the highest lower bound of the required_version constraints in sources.
+// queryVersion is the first Terraform version with list blocks.
+var queryVersion = version{1, 14}
+
+func hasQuery(sources map[string]string) bool {
+	for name := range sources {
+		if strings.HasSuffix(name, queryExt) {
+			return true
+		}
+	}
+	return false
+}
+
+// minimumVersion returns the highest lower bound of the required_version
+// constraints in sources, and at least queryVersion when they have list blocks.
 func minimumVersion(sources map[string]string) (version, bool) {
 	var minimum version
-	found := false
+	found := hasQuery(sources)
+	if found {
+		minimum = queryVersion
+	}
 	for _, content := range sources {
 		for _, text := range captures(requiredVersionRe, content) {
 			v, err := parseVersion(text)

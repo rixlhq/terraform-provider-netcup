@@ -44,6 +44,8 @@ func TestRunReportsEveryFailureAndSkips(t *testing.T) {
 		writeTestFile(t, filepath.Join(examples, name, "main.tf"), content, filePerm)
 	}
 
+	writeTestFile(t, filepath.Join(examples, "e_query", "list.tfquery.hcl"), "", filePerm)
+
 	out := &strings.Builder{}
 	err := run(context.Background(), config{examplesDir: examples, terraform: terraform, providerDir: root}, out)
 	if !errors.Is(err, errExamplesFailed) {
@@ -51,7 +53,7 @@ func TestRunReportsEveryFailureAndSkips(t *testing.T) {
 	}
 	for _, want := range []string{
 		"a_broken", "c_broken", "Error: this is broken", "ok   ",
-		"requires Terraform >= 1.10.0, found 1.9.0", "4 example(s): 1 ok, 2 failed, 1 skipped",
+		"requires Terraform >= 1.10.0, found 1.9.0", "requires Terraform >= 1.14.0", "5 example(s): 1 ok, 2 failed, 2 skipped",
 	} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("output lacks %q:\n%s", want, out)
