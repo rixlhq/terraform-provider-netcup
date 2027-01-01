@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -124,7 +125,7 @@ func (r *ScpServerInterfaceResource) Create(ctx context.Context, req resource.Cr
 
 	createBody := map[string]any{
 		"vlanId":        plan.VlanId.ValueInt64(),
-		"networkDriver": plan.NetworkDriver.ValueString(),
+		"networkDriver": strings.ToUpper(plan.NetworkDriver.ValueString()),
 	}
 	body, err := json.Marshal(createBody)
 	if err != nil {
@@ -155,6 +156,7 @@ func (r *ScpServerInterfaceResource) Create(ctx context.Context, req resource.Cr
 
 	plan.Mac = types.StringValue(iface.Mac)
 	plan.ID = plan.Mac
+	plan.SpeedInMbits = types.Int64Null()
 	if iface.SpeedInMBits != 0 {
 		plan.SpeedInMbits = types.Int64Value(iface.SpeedInMBits)
 	}
@@ -196,7 +198,8 @@ func (r *ScpServerInterfaceResource) Read(ctx context.Context, req resource.Read
 	if iface.VlanId != 0 {
 		state.VlanId = types.Int64Value(iface.VlanId)
 	}
-	if iface.Driver != "" {
+	// The configured spelling is kept because drivers are matched ignoring case.
+	if iface.Driver != "" && !strings.EqualFold(iface.Driver, state.NetworkDriver.ValueString()) {
 		state.NetworkDriver = types.StringValue(iface.Driver)
 	}
 	if iface.SpeedInMBits != 0 {
@@ -220,7 +223,7 @@ func (r *ScpServerInterfaceResource) Update(ctx context.Context, req resource.Up
 	}
 
 	updateBody := map[string]any{
-		"driver": plan.NetworkDriver.ValueString(),
+		"driver": strings.ToUpper(plan.NetworkDriver.ValueString()),
 	}
 	body, err := json.Marshal(updateBody)
 	if err != nil {
@@ -256,11 +259,6 @@ func (r *ScpServerInterfaceResource) Update(ctx context.Context, req resource.Up
 }
 
 func (r *ScpServerInterfaceResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
-	if r.client == nil {
-		resp.Diagnostics.AddError("Missing SCP Client", "Configure the provider with scp_access_token or scp_refresh_token to use this resource.")
-		return
-	}
-
 	var state scpServerInterfaceResourceModel
 	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
 	if resp.Diagnostics.HasError() {
@@ -268,7 +266,7 @@ func (r *ScpServerInterfaceResource) Delete(ctx context.Context, req resource.De
 	}
 
 	path := fmt.Sprintf("/api/v1/servers/%d/interfaces/%s", state.ServerID.ValueInt64(), state.Mac.ValueString())
-	if _, err := r.client.Delete(ctx, path); err != nil {
+	if _, err := r.client.Delete(ctx, path); err != nil && !scpclient.IsNotFound(err) {
 		resp.Diagnostics.AddError("SCP API Error", err.Error())
 		return
 	}
