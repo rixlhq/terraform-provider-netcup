@@ -7,7 +7,9 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
+	"strings"
 )
 
 // Domain identifies a domain visible to the CloudDNS API key.
@@ -47,9 +49,22 @@ func (c *Client) Domains(ctx context.Context) ([]Domain, error) {
 	return list[Domain](ctx, c, "/v1/domain")
 }
 
-// Revisions returns all revisions without assuming server ordering.
+// Revisions returns all revisions without assuming server ordering. It returns
+// ErrDomainNotFound when the domain itself is gone.
 func (c *Client) Revisions(ctx context.Context, domainID int64) ([]Revision, error) {
-	return list[Revision](ctx, c, domainPath(domainID)+"/dns/revision")
+	revisions, err := pages[Revision](ctx, c, domainPath(domainID)+"/dns/revision")
+	if !isNotFound(err) {
+		return revisions, err
+	}
+	// A 404 alone does not prove absence, so confirm against the domain list.
+	domains, err := list[Domain](ctx, c, "/v1/domain?domainId="+strconv.FormatInt(domainID, 10))
+	if err != nil {
+		return nil, err
+	}
+	if slices.ContainsFunc(domains, func(domain Domain) bool { return domain.ID == domainID }) {
+		return nil, nil
+	}
+	return nil, fmt.Errorf("domain %d: %w", domainID, ErrDomainNotFound)
 }
 
 // Records returns the records in a specific revision.
@@ -82,18 +97,37 @@ func (c *Client) ChangeRecords(ctx context.Context, domainID int64, create, remo
 
 func domainPath(id int64) string { return "/v1/domain/" + strconv.FormatInt(id, 10) }
 
+// list returns all pages; the API answers 404 instead of an empty first page.
 func list[T any](ctx context.Context, c *Client, path string) ([]T, error) {
+	all, err := pages[T](ctx, c, path)
+	if isNotFound(err) {
+		return nil, nil
+	}
+	return all, err
+}
+
+func isNotFound(err error) bool {
+	var apiErr *APIError
+	return errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusNotFound
+}
+
+// pages returns all pages and reports a 404 only for the first one.
+func pages[T any](ctx context.Context, c *Client, path string) ([]T, error) {
 	var all []T
 	for page := 1; ; {
 		requestPath := path
 		if page > 1 {
-			requestPath += "?page=" + strconv.Itoa(page)
+			separator := "?"
+			if strings.Contains(path, "?") {
+				separator = "&"
+			}
+			requestPath += separator + "page=" + strconv.Itoa(page)
 		}
 		response, err := c.request(ctx, http.MethodGet, requestPath, nil)
 		if err != nil {
-			var apiErr *APIError
-			if errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusNotFound && page == 1 {
-				return nil, nil
+			if page > 1 && isNotFound(err) {
+				// Keep a vanished later page from looking like a missing list.
+				return nil, fmt.Errorf("CloudDNS page %d disappeared: %s", page, err.Error())
 			}
 			return nil, err
 		}

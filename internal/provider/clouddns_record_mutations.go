@@ -56,6 +56,9 @@ func (r *cloudDNSRecordResource) Delete(ctx context.Context, req resource.Delete
 	}
 	defer unlock()
 	records, err := activeCloudDNSRecords(ctx, r.client, data.DomainID.ValueInt64())
+	if errors.Is(err, clouddnsclient.ErrDomainNotFound) {
+		return
+	}
 	if err != nil {
 		resp.Diagnostics.AddError("CloudDNS Delete Error", err.Error())
 		return

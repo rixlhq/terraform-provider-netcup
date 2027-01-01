@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 )
@@ -31,6 +32,10 @@ type cloudDNSMock struct {
 	failReadAfterWrite bool
 	failAfterWrites    int
 	readFailures       int
+	// domainGone answers 404 like the API does for a deleted domain;
+	// noRevisions does the same for the revisions of an existing domain.
+	domainGone  bool
+	noRevisions bool
 }
 
 func newCloudDNSMock(t *testing.T) *cloudDNSMock {
@@ -46,6 +51,9 @@ func (m *cloudDNSMock) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.Header.Get("Authorization") != "Bearer cloud-key" {
 		m.t.Error("CloudDNS bearer key missing")
 		w.WriteHeader(http.StatusBadRequest)
+		return
+	}
+	if m.notFound(w, r) {
 		return
 	}
 	var result any
@@ -138,5 +146,25 @@ func (m *cloudDNSMock) assertUnmanaged(t *testing.T) {
 	defer m.mu.Unlock()
 	if len(m.records) != 1 || m.records[0][cloudDNSIdentifier] != "unmanaged" {
 		t.Fatalf("unmanaged record changed: %+v", m.records)
+	}
+}
+
+func (m *cloudDNSMock) notFound(w http.ResponseWriter, r *http.Request) bool {
+	revisions := strings.HasSuffix(r.URL.Path, "/dns/revision")
+	if (!m.domainGone || r.URL.Path == "/v1/dns/recordType") && (!m.noRevisions || !revisions) {
+		return false
+	}
+	w.WriteHeader(http.StatusNotFound)
+	if _, err := w.Write([]byte(`{"success":false,"errors":[{"code":"resourceDoesNotExist","message":"No results found"}],"result":null}`)); err != nil {
+		m.t.Error(err)
+	}
+	return true
+}
+
+func (m *cloudDNSMock) set(change func(*cloudDNSMock)) func() {
+	return func() {
+		m.mu.Lock()
+		defer m.mu.Unlock()
+		change(m)
 	}
 }

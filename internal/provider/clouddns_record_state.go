@@ -19,6 +19,10 @@ func (r *cloudDNSRecordResource) Read(ctx context.Context, req resource.ReadRequ
 		return
 	}
 	records, err := activeCloudDNSRecords(ctx, r.client, data.DomainID.ValueInt64())
+	if errors.Is(err, clouddnsclient.ErrDomainNotFound) {
+		resp.State.RemoveResource(ctx)
+		return
+	}
 	if err != nil {
 		resp.Diagnostics.AddError("CloudDNS Read Error", err.Error())
 		return
