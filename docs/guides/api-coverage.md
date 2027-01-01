@@ -15,7 +15,7 @@ This guide maps every REST and OAuth 2.0 / OIDC endpoint used by the Terraform P
 
 | API | Base URL (Default) | Resources | Data Sources | Ephemeral Resources | Functions | Actions |
 | :--- | :--- | ---: | ---: | ---: | ---: | ---: |
-| **CloudDNS REST API** | `https://api.netcup.com` | 1 | 2 | — | — | — |
+| **CloudDNS REST API** | `https://api.netcup.com` | 1 | 4 | — | — | — |
 | **SCP REST API** | `https://www.servercontrolpanel.de/scp-core` | 15 | 38 | — | — | 1 |
 | **SCP OAuth 2.0 / OIDC** | `https://www.servercontrolpanel.de/realms/scp` | — | — | 1 | — | — |
 | **Local Helper** | — | — | — | — | 1 (`provider::netcup::ip_version`) | — |
@@ -29,9 +29,27 @@ Base URL: `https://api.netcup.com` (override with `clouddns_base_url` / `NETCUP_
 | Endpoint | Method | Provider Object | Type | Notes |
 | :--- | :--- | :--- | :--- | :--- |
 | `/v1/domain` | `GET` | [`netcup_clouddns_domains`](../data-sources/clouddns_domains.md) | Data source | Paginated list of domains visible to the API key. |
+| `/v1/domain` | `GET` | [`netcup_clouddns_domain`](../data-sources/clouddns_domain.md) | Data source | Looks up one domain with the `fqdn` query parameter; also confirms by `domainId` that a domain is gone. |
+| `/v1/dns/recordType` | `GET` | [`netcup_clouddns_record_types`](../data-sources/clouddns_record_types.md) | Data source | DNS record types reported by CloudDNS. |
 | `/v1/domain/{domainId}/dns/revision` | `GET` | [`netcup_clouddns_records`](../data-sources/clouddns_records.md), [`netcup_clouddns_record`](../resources/clouddns_record.md) | Data source / internal | Lists zone revisions to locate the active/latest revision. |
 | `/v1/domain/{domainId}/dns/revision/{revisionId}/record` | `GET` | [`netcup_clouddns_records`](../data-sources/clouddns_records.md), [`netcup_clouddns_record`](../resources/clouddns_record.md) | Data source / resource read | Lists records in a specific revision. |
 | `/v1/domain/{domainId}/changeset` | `POST` | [`netcup_clouddns_record`](../resources/clouddns_record.md) | Resource create / update / delete | Atomic changeset with `autoCommit: true` and `strict: true`. |
+
+Reads are retried on transport errors, HTTP `429` and `5xx` (honouring `Retry-After`); writes are never retried. Record changes are serialized per domain within one Terraform run.
+
+### Deliberately Uncovered CloudDNS Endpoints
+
+The provider commits atomic changesets to the active revision, so it does not manage draft revisions.
+
+| Endpoint | Method | Notes |
+| :--- | :--- | :--- |
+| `/v1/domain/{domainId}/dns/revision` | `POST` | Draft revision create. |
+| `/v1/domain/{domainId}/dns/revision/{revisionId}` | `GET`, `DELETE` | Single revision read and draft revision delete. |
+| `/v1/domain/{domainId}/dns/revision/{revisionId}/changeset` | `POST` | Draft revision changeset. |
+| `/v1/domain/{domainId}/dns/revision/{revisionId}/commit` | `POST` | Draft revision commit. |
+| `/v1/domain/{domainId}/dns/revision/{revisionId}/record` | `POST` | Draft record create. |
+| `/v1/domain/{domainId}/dns/revision/{revisionId}/record/{recordId}` | `GET`, `DELETE` | Single record read and draft record delete. |
+| `/v1/openapi.json` | `GET` | API specification. |
 
 ---
 

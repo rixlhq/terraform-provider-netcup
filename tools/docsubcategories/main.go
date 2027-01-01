@@ -54,6 +54,8 @@ var (
 			"scp_task_action":               categoryTasks,
 		},
 		dirDataSources: {
+			"clouddns_domain":                   categoryCloudDNS,
+			"clouddns_record_types":             categoryCloudDNS,
 			"clouddns_domains":                  categoryCloudDNS,
 			"clouddns_records":                  categoryCloudDNS,
 			"scp_server":                        categoryServers,
