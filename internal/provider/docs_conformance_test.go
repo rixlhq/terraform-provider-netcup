@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/hashicorp/terraform-plugin-framework/action"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/ephemeral"
 	frameworkprovider "github.com/hashicorp/terraform-plugin-framework/provider"
@@ -82,6 +83,15 @@ func registeredObjects(t *testing.T) []docObject {
 		var meta ephemeral.MetadataResponse
 		factory().Metadata(ctx, ephemeral.MetadataRequest{ProviderTypeName: testProviderType}, &meta)
 		add("ephemeral-resources", meta.TypeName)
+	}
+	withActions, ok := p.(frameworkprovider.ProviderWithActions)
+	if !ok {
+		t.Fatal("provider does not implement ProviderWithActions")
+	}
+	for _, factory := range withActions.Actions(ctx) {
+		var meta action.MetadataResponse
+		factory().Metadata(ctx, action.MetadataRequest{ProviderTypeName: testProviderType}, &meta)
+		add("actions", meta.TypeName)
 	}
 	return out
 }
