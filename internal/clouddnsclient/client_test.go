@@ -7,6 +7,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/rixlhq/terraform-provider-netcup/internal/clouddnsclient"
 )
@@ -126,13 +127,14 @@ func TestCloudDNSErrors(t *testing.T) {
 	cases := []struct {
 		name, body string
 		status     int
+		calls      int
 	}{
-		{"HTTP error", `{"success":false,"errors":[{"code":"authenticationError","message":"bad cloud-key"}],"result":null}`, 400},
-		{"logical error", `{"success":false,"errors":[{"code":"validationError","message":"invalid"}],"result":null}`, 200},
-		{"invalid JSON", `not json cloud-key`, 200},
-		{"missing success", `{"result":[]}`, 200},
-		{"missing result", `{"success":true}`, 200},
-		{"HTTP success flag on error", `{"success":true,"result":[]}`, 500},
+		{"HTTP error", `{"success":false,"errors":[{"code":"authenticationError","message":"bad cloud-key"}],"result":null}`, 400, 1},
+		{"logical error", `{"success":false,"errors":[{"code":"validationError","message":"invalid"}],"result":null}`, 200, 1},
+		{"invalid JSON", `not json cloud-key`, 200, 1},
+		{"missing success", `{"result":[]}`, 200, 1},
+		{"missing result", `{"success":true}`, 200, 1},
+		{"HTTP success flag on error", `{"success":true,"result":[]}`, 500, 4},
 	}
 	for _, test := range cases {
 		t.Run(test.name, func(t *testing.T) {
@@ -148,6 +150,7 @@ func TestCloudDNSErrors(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			c.SetRetryBackoff(time.Millisecond)
 			_, err = c.Domains(t.Context())
 			if err == nil {
 				t.Fatal("expected error")
@@ -155,8 +158,8 @@ func TestCloudDNSErrors(t *testing.T) {
 			if strings.Contains(err.Error(), "cloud-key") {
 				t.Fatalf("credential leaked in error: %v", err)
 			}
-			if calls != 1 {
-				t.Fatalf("requests=%d, want one", calls)
+			if calls != test.calls {
+				t.Fatalf("requests=%d, want %d", calls, test.calls)
 			}
 		})
 	}

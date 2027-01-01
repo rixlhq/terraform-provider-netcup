@@ -49,6 +49,12 @@ func (r *cloudDNSRecordResource) Delete(ctx context.Context, req resource.Delete
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	unlock, err := r.client.LockDomain(ctx, data.DomainID.ValueInt64())
+	if err != nil {
+		resp.Diagnostics.AddError("CloudDNS Delete Error", err.Error())
+		return
+	}
+	defer unlock()
 	records, err := activeCloudDNSRecords(ctx, r.client, data.DomainID.ValueInt64())
 	if err != nil {
 		resp.Diagnostics.AddError("CloudDNS Delete Error", err.Error())
@@ -71,6 +77,11 @@ func (r *cloudDNSRecordResource) Delete(ctx context.Context, req resource.Delete
 }
 
 func (r *cloudDNSRecordResource) change(ctx context.Context, data, old *cloudDNSRecordModel) (bool, error) {
+	unlock, err := r.client.LockDomain(ctx, data.DomainID.ValueInt64())
+	if err != nil {
+		return false, err
+	}
+	defer unlock()
 	if err := r.checkChange(ctx, *data, old); err != nil {
 		return false, err
 	}

@@ -9,7 +9,11 @@ import (
 	"testing"
 )
 
-const cloudDNSIdentifier = "identifier"
+const (
+	cloudDNSIdentifier = "identifier"
+	// cloudDNSReadAttempts is how often the client tries a failing read.
+	cloudDNSReadAttempts = 4
+)
 
 type cloudDNSInput struct {
 	Name  string `json:"name"`
@@ -26,7 +30,7 @@ type cloudDNSMock struct {
 	writes             int
 	failReadAfterWrite bool
 	failAfterWrites    int
-	readFailed         bool
+	readFailures       int
 }
 
 func newCloudDNSMock(t *testing.T) *cloudDNSMock {
@@ -54,8 +58,8 @@ func (m *cloudDNSMock) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			{cloudDNSIdentifier: "revision", "state": m.revisionState, "serial": 2026101901},
 		}
 	case "GET /v1/domain/42/dns/revision/revision/record":
-		if m.failReadAfterWrite && m.writes >= m.failAfterWrites && !m.readFailed {
-			m.readFailed = true
+		if m.failReadAfterWrite && m.writes >= m.failAfterWrites && m.readFailures < cloudDNSReadAttempts {
+			m.readFailures++
 			w.WriteHeader(http.StatusServiceUnavailable)
 			if err := json.NewEncoder(w).Encode(map[string]any{"success": false, "errors": []any{map[string]string{"code": "temporarilyUnavailable", "message": "read failed"}}, "result": nil}); err != nil {
 				m.t.Error(err)
