@@ -138,3 +138,5 @@ mise run test # run unit tests
 mise run lint # run golangci-lint
 mise run docs # refresh SCP OpenAPI descriptions and regenerate docs/ with tfplugindocs
 ```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how to make a change, and [SECURITY.md](SECURITY.md) for how to report a vulnerability.
