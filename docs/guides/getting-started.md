@@ -16,6 +16,7 @@ This guide walks through configuring the Terraform Provider for Netcup and manag
 - **Terraform** >= 1.0 (or **OpenTofu** >= 1.6)
   - >= 1.8 is required for provider-defined functions (`provider::netcup::ip_version`)
   - >= 1.10 is required for ephemeral resources (`ephemeral "netcup_scp_access_token"`)
+  - Terraform >= 1.14 is required for actions and [bulk import](bulk-import.md)
 - A **CloudDNS API key** from **CCP > Master Data > API > API Keys** (for DNS resources).
 - An **SCP offline refresh token** (and/or short-lived access token) obtained via the [SCP Authentication Guide](scp-authentication.md) (for server, firewall, SSH key, and rDNS resources).
 - Your numeric **SCP `user_id`** (visible in the SCP URL / account settings).
@@ -228,5 +229,6 @@ tofu apply
 ## Next Steps
 
 - [SCP Authentication Guide](scp-authentication.md) — OAuth 2.0 device-code flow, automatic refresh, and revocation.
+- [Bulk Import](bulk-import.md) — bring existing netcup objects under Terraform management.
 - [API Coverage](api-coverage.md) — full endpoint-to-resource mapping for CloudDNS and SCP.
 - [Migrating from Legacy DNS to CloudDNS](migrating-to-clouddns.md) — zero-downtime migration from the deprecated CCP DNS API.

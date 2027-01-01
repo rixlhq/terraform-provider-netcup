@@ -14,7 +14,7 @@ Works with both **Terraform** and **OpenTofu** (protocol version 6) to manage ne
 - **CloudDNS REST API** (`https://api.netcup.com`) — atomic, strict changesets for DNS records, ACME DNS-01 challenges, and domain metadata (modern replacement for the legacy CCP DNS API).
 - **Server Control Panel (SCP) REST API** (`https://www.servercontrolpanel.de/scp-core`) — manage virtual servers (**VPS / Root Server**), **reverse DNS (rDNS)**, network interfaces, **firewalls**, **VLANs**, **failover IPs**, **snapshots**, **custom images / ISOs**, tasks, and account SSH keys.
 
-Protocol version 6 features include **ephemeral resources** (`netcup_scp_access_token`, Terraform / OpenTofu >= 1.10), **provider functions** (`provider::netcup::ip_version`, Terraform / OpenTofu >= 1.8), and **actions** ([`netcup_scp_server_action`](actions/scp_server_action.md), Terraform >= 1.14).
+Protocol version 6 features include **ephemeral resources** (`netcup_scp_access_token`, Terraform / OpenTofu >= 1.10), **provider functions** (`provider::netcup::ip_version`, Terraform / OpenTofu >= 1.8), **actions** ([`netcup_scp_server_action`](actions/scp_server_action.md), Terraform >= 1.14), and **list resources** for [bulk import](guides/bulk-import.md) (Terraform >= 1.14).
 
 ## Example Usage
 
@@ -61,6 +61,7 @@ Configure CloudDNS credentials, SCP credentials, or both depending on the resour
 - [Getting Started](guides/getting-started.md) — end-to-end setup for Terraform and OpenTofu covering CloudDNS, servers, SSH keys, firewall policies, and rDNS.
 - [SCP Authentication](guides/scp-authentication.md) — OAuth 2.0 / OIDC device-code flow, automatic refresh, ephemeral tokens, expiration, and revocation.
 - [Migrating from Legacy DNS to CloudDNS](guides/migrating-to-clouddns.md) — zero-downtime migration from the deprecated CCP DNS API using `removed` and `import` blocks.
+- [Bulk Import](guides/bulk-import.md) — find existing objects with `terraform query` and generate their import blocks and configuration (Terraform >= 1.14).
 - [API Coverage](guides/api-coverage.md) — complete mapping of CloudDNS REST, SCP REST, and OAuth 2.0 endpoints to provider resources, data sources, and actions.
 
 ## Resources & Data Sources Overview

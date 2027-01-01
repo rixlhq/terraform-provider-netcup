@@ -73,6 +73,9 @@ func registeredObjects(t *testing.T) []docObject {
 	for _, r := range registeredResources(t) {
 		add("resources", r.name)
 	}
+	for name := range registeredListResources(t) {
+		add("list-resources", name)
+	}
 	for _, factory := range p.DataSources(ctx) {
 		var meta datasource.MetadataResponse
 		factory().Metadata(ctx, datasource.MetadataRequest{ProviderTypeName: testProviderType}, &meta)
