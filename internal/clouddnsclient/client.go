@@ -14,6 +14,9 @@ import (
 	"time"
 )
 
+// ErrDomainNotFound reports a domain that no longer exists or is not visible to the API key.
+var ErrDomainNotFound = errors.New("CloudDNS domain does not exist or is not visible to this API key")
+
 // Client authenticates CloudDNS requests independently of the CCP and SCP APIs.
 type Client struct {
 	key     string
