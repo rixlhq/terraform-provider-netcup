@@ -12,6 +12,7 @@ import (
 
 const (
 	cloudDNSIdentifier = "identifier"
+	cloudDNSResult     = "result"
 	// cloudDNSReadAttempts is how often the client tries a failing read.
 	cloudDNSReadAttempts = 4
 )
@@ -36,6 +37,7 @@ type cloudDNSMock struct {
 	// noRevisions does the same for the revisions of an existing domain.
 	domainGone  bool
 	noRevisions bool
+	challenges  []string
 }
 
 func newCloudDNSMock(t *testing.T) *cloudDNSMock {
@@ -53,7 +55,7 @@ func (m *cloudDNSMock) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusBadRequest)
 		return
 	}
-	if m.notFound(w, r) {
+	if m.notFound(w, r) || m.acme(w, r) {
 		return
 	}
 	var result any
@@ -91,7 +93,7 @@ func (m *cloudDNSMock) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
-	if err := json.NewEncoder(w).Encode(map[string]any{"success": true, "errors": []any{}, "messages": []any{}, "meta": nil, "result": result}); err != nil {
+	if err := json.NewEncoder(w).Encode(map[string]any{"success": true, "errors": []any{}, "messages": []any{}, "meta": nil, cloudDNSResult: result}); err != nil {
 		m.t.Error(err)
 	}
 }

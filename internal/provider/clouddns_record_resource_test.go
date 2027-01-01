@@ -65,6 +65,11 @@ func TestAccCloudDNSCredentials(t *testing.T) {
 		`data "netcup_clouddns_domains" "test" {}`,
 		`data "netcup_clouddns_domain" "test" { fqdn = "example.com" }`,
 		`data "netcup_clouddns_record_types" "test" {}`,
+		`resource "netcup_clouddns_acme_challenge" "test" {
+ domain_id = 42
+ scope = "@"
+ value = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJ_-01234"
+}`,
 		`data "netcup_clouddns_records" "test" {
  domain_id = 42
 }`,
