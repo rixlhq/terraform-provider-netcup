@@ -3,6 +3,7 @@ package provider
 import (
 	"context"
 
+	"github.com/hashicorp/terraform-plugin-framework/action"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/ephemeral"
 	"github.com/hashicorp/terraform-plugin-framework/function"
@@ -20,6 +21,7 @@ var (
 	_ provider.Provider                       = &NetcupProvider{}
 	_ provider.ProviderWithFunctions          = &NetcupProvider{}
 	_ provider.ProviderWithEphemeralResources = &NetcupProvider{}
+	_ provider.ProviderWithActions            = &NetcupProvider{}
 )
 
 // NetcupProvider implements the netcup Terraform provider.
@@ -109,6 +111,7 @@ func (p *NetcupProvider) Configure(ctx context.Context, req provider.ConfigureRe
 
 	resp.DataSourceData = &providerData{SCP: scpClient, CloudDNS: cloudClient}
 	resp.ResourceData = &providerData{SCP: scpClient, CloudDNS: cloudClient}
+	resp.ActionData = &providerData{SCP: scpClient, CloudDNS: cloudClient}
 }
 
 func (p *NetcupProvider) Resources(ctx context.Context) []func() resource.Resource {
@@ -152,6 +155,12 @@ func (p *NetcupProvider) Functions(_ context.Context) []func() function.Function
 func (p *NetcupProvider) EphemeralResources(_ context.Context) []func() ephemeral.EphemeralResource {
 	return []func() ephemeral.EphemeralResource{
 		NewScpAccessTokenEphemeralResource,
+	}
+}
+
+func (p *NetcupProvider) Actions(_ context.Context) []func() action.Action {
+	return []func() action.Action{
+		NewScpServerAction,
 	}
 }
 

@@ -12,6 +12,8 @@ Triggers one-off actions against an existing netcup SCP virtual server, such as 
 
 This is a one-off action resource: destroying it only removes it from Terraform state and does not execute a corresponding API call. To re-run an action on subsequent applies, change a value in `triggers` (changing `server_id`, `action`, or `triggers` forces replacement and re-executes the action; changing `arguments` or `body` also re-executes the action in place).
 
+On Terraform >= 1.14 the [`netcup_scp_server_action` action](../actions/scp_server_action.md) runs the same operations from `action_trigger` or `terraform apply -invoke`, without keeping a resource in state.
+
 ## Request Bodies With Secrets
 
 `body` is marked sensitive, which hides it from plan output, but it is still stored in Terraform state. For bodies that contain secrets, such as the `additionalUserPassword` of `image_setup`, use the write-only `body_wo` (Terraform / OpenTofu >= 1.11). Terraform does not keep `body_wo`, so it cannot notice when the value changes: **changing `body_wo` alone does not run the action again**. Change a value in `triggers` to do that. Replacing an existing `body` with `body_wo` removes `body`, which runs the action once more.

@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"time"
 
@@ -103,54 +102,19 @@ func (r *ScpServerActionResource) run(ctx context.Context, plan tfsdk.Plan, conf
 	return diags
 }
 
-func (r *ScpServerActionResource) execute(ctx context.Context, data *ScpServerActionResourceModel, rawBody string) error {
-	if r.client == nil {
-		return errors.New("configure the provider with scp_access_token or scp_refresh_token to use this resource")
+func (r *ScpServerActionResource) execute(ctx context.Context, data *ScpServerActionResourceModel, body string) error {
+	in := serverActionRequest{
+		serverID: data.ServerId.ValueInt64(),
+		action:   data.Action.ValueString(),
+		args:     mapStringMap(data.Arguments),
+		body:     body,
 	}
-
-	args := mapStringMap(data.Arguments)
-	serverID := data.ServerId.ValueInt64()
-
-	spec, ok := actionSpecs[data.Action.ValueString()]
-	if !ok {
-		return fmt.Errorf("unsupported action %q", data.Action.ValueString())
-	}
-
-	body, err := spec.bodyBuilder(args, rawBody)
-	if err != nil {
+	if err := runServerAction(ctx, r.client, in); err != nil {
 		return err
 	}
 
-	path, err := actionPath(spec, serverID, data.Action.ValueString(), args)
-	if err != nil {
-		return err
-	}
-
-	if err := r.sendActionRequest(ctx, spec.method, path, body); err != nil {
-		return err
-	}
-
-	data.Id = types.StringValue(fmt.Sprintf("%d/%s/%d", serverID, data.Action.ValueString(), time.Now().Unix()))
+	data.Id = types.StringValue(fmt.Sprintf("%d/%s/%d", in.serverID, in.action, time.Now().Unix()))
 	return nil
-}
-
-func (r *ScpServerActionResource) sendActionRequest(ctx context.Context, method, path string, body []byte) error {
-	switch method {
-	case "POST":
-		_, err := r.client.Post(ctx, path, body)
-		return err
-	case "PATCH":
-		_, err := r.client.Patch(ctx, path, body)
-		return err
-	case "PUT":
-		_, err := r.client.Put(ctx, path, body)
-		return err
-	case methodDelete:
-		_, err := r.client.Delete(ctx, path)
-		return err
-	default:
-		return fmt.Errorf("unsupported HTTP method %q", method)
-	}
 }
 
 func mapStringMap(m types.Map) map[string]string {

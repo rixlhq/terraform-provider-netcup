@@ -24,6 +24,7 @@ const (
 	frontmatterSep     = "---\n"
 	dirResources       = "resources"
 	dirDataSources     = "data-sources"
+	dirActions         = "actions"
 	minFrontmatterPart = 3
 )
 
@@ -31,6 +32,9 @@ var (
 	subcategoryRe = regexp.MustCompile(`(?m)^subcategory:\s*".*"$`)
 
 	subcategories = map[string]map[string]string{
+		dirActions: {
+			"scp_server_action": categoryServers,
+		},
 		dirResources: {
 			"clouddns_record":               categoryCloudDNS,
 			"scp_server":                    categoryServers,
@@ -145,7 +149,7 @@ func reportAndExit(res result) {
 
 func applySubcategories(root string, checkOnly bool) (result, error) {
 	var res result
-	for _, category := range []string{dirResources, dirDataSources} {
+	for _, category := range []string{dirResources, dirDataSources, dirActions} {
 		if err := processCategory(root, category, checkOnly, &res); err != nil {
 			return res, err
 		}

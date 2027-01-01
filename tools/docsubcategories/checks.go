@@ -22,7 +22,7 @@ const (
 var markdownLinkRe = regexp.MustCompile(`\[[^\]]+\]\(([^)#]+)(?:#[^)]+)?\)`)
 
 func runDocChecks(docsRoot string, res *result) error {
-	for _, category := range []string{dirResources, dirDataSources, dirEphemeralResources, dirFunctions} {
+	for _, category := range []string{dirResources, dirDataSources, dirEphemeralResources, dirFunctions, dirActions} {
 		if err := checkCategoryDocs(docsRoot, category, res); err != nil {
 			return err
 		}
@@ -79,6 +79,8 @@ func checkExampleFile(category, stem string, res *result) {
 		relExample = filepath.Join(examplesDir, category, providerPrefix+stem, "resource.tf")
 	case dirDataSources:
 		relExample = filepath.Join(examplesDir, category, providerPrefix+stem, "data-source.tf")
+	case dirActions:
+		relExample = filepath.Join(examplesDir, category, providerPrefix+stem, "action.tf")
 	default:
 		return
 	}
