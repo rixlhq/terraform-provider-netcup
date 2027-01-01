@@ -61,8 +61,21 @@ func (e *APIError) Error() string {
 	return fmt.Sprintf("scp API error %d: %s", e.StatusCode, e.Body)
 }
 
-// IsNotFound reports whether err is an APIError with HTTP 404 status.
+var (
+	// ErrNotConfigured is returned by every request on a nil Client, which is
+	// what resources hold when only CloudDNS credentials were supplied.
+	ErrNotConfigured = errors.New("SCP client is not configured: set scp_access_token or scp_refresh_token in the provider configuration")
+	// ErrNotFound marks an object that is absent although the request itself
+	// succeeded, e.g. an item missing from a list endpoint.
+	ErrNotFound = errors.New("not found")
+)
+
+// IsNotFound reports whether err means the remote object does not exist,
+// either as an HTTP 404 or as ErrNotFound.
 func IsNotFound(err error) bool {
+	if errors.Is(err, ErrNotFound) {
+		return true
+	}
 	var apiErr *APIError
 	return errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusNotFound
 }
