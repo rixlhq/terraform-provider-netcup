@@ -146,7 +146,10 @@ Asynchronous operations returning HTTP `202 Accepted` with a task payload are au
 | Endpoint | Method | Notes |
 | :--- | :--- | :--- |
 | `/api/v1/encryption-keys` | `GET` | Unused utility endpoint returning JWKS public keys for encrypting sensitive request fields as compact JWEs. |
+| `/api/v1/openapi` | `GET` | OpenAPI document of the API itself; used only by the provider's own drift check. |
 | `/api/v1/openapi/mcp` | `POST` | Unused MCP OpenAPI utility endpoint. |
+| `/api/ping` | `GET` | Health check without any data to expose. |
+| `/api/v1/maintenance` | `GET` | Deprecated by netcup; the data source was [removed in v3.0.0](#removed-in-v300). |
 
 ---
 
