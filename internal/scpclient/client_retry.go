@@ -23,6 +23,13 @@ const (
 )
 
 func (c *Client) doWithRetry(ctx context.Context, method, path string, query url.Values, body []byte) ([]byte, error) {
+	if c == nil {
+		return nil, ErrNotConfigured
+	}
+	return c.retryLoop(ctx, method, path, query, body)
+}
+
+func (c *Client) retryLoop(ctx context.Context, method, path string, query url.Values, body []byte) ([]byte, error) {
 	backoff := initialBackoff
 	var nextWait time.Duration
 	var lastErr error
