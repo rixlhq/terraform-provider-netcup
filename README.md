@@ -10,7 +10,7 @@ A [Terraform](https://www.terraform.io) and [OpenTofu](https://opentofu.org) pro
 - **[CloudDNS REST API](https://www.netcup.com/en/helpcenter/documentation/domain/cloud-dns)** (Bearer API) — modern replacement for the legacy Customer Control Panel (CCP) DomainWebservice DNS API; manage DNS records and query domain metadata with atomic changesets.
 - **[Server Control Panel (SCP) REST API](https://www.netcup.com/en/helpcenter/documentation/server/rest-api)** (OpenAPI / OAuth 2.0) — manage virtual servers (VPS / Root Server), reverse DNS (rDNS IPv4 & IPv6), network interfaces, VLANs, failover IPs, firewall policies, snapshots, custom disk images, and ISOs.
 
-Built with the modern **Terraform Plugin Framework** (protocol version 6), supporting ephemeral token exchange (`netcup_scp_access_token`) and provider functions (`provider::netcup::ip_version`).
+Built with the modern **Terraform Plugin Framework** (protocol version 6), supporting ephemeral token exchange (`netcup_scp_access_token`), provider functions (`provider::netcup::ip_version`), and actions (`netcup_scp_server_action`).
 
 > [!TIP]
 > **Looking for Customer Control Panel (CCP) DNS API support?**
@@ -18,7 +18,7 @@ Built with the modern **Terraform Plugin Framework** (protocol version 6), suppo
 
 ## Requirements
 
-- [Terraform](https://developer.hashicorp.com/terraform/downloads) >= 1.0 or [OpenTofu](https://opentofu.org/docs/intro/install/) >= 1.6 (>= 1.8 for provider-defined functions, >= 1.10 for ephemeral resources)
+- [Terraform](https://developer.hashicorp.com/terraform/downloads) >= 1.0 or [OpenTofu](https://opentofu.org/docs/intro/install/) >= 1.6 (>= 1.8 for provider-defined functions, >= 1.10 for ephemeral resources; Terraform >= 1.14 for actions)
 - [Go](https://go.dev/doc/install) >= 1.26
 - [mise](https://mise.jdx.dev/) (recommended for running tasks and installing tools)
 
@@ -34,7 +34,7 @@ Built with the modern **Terraform Plugin Framework** (protocol version 6), suppo
 | Category | API | Resources | Data Sources |
 | :--- | :--- | :--- | :--- |
 | **CloudDNS** | [CloudDNS REST API](https://www.netcup.com/en/helpcenter/documentation/domain/cloud-dns) | `netcup_clouddns_record` | `netcup_clouddns_domains`, `netcup_clouddns_records` |
-| **Servers** | [SCP REST API](https://www.netcup.com/en/helpcenter/documentation/server/rest-api) | `netcup_scp_server`, `netcup_scp_server_action` | `netcup_scp_server`, `netcup_scp_servers`, `netcup_scp_server_metrics`, `netcup_scp_server_logs` |
+| **Servers** | [SCP REST API](https://www.netcup.com/en/helpcenter/documentation/server/rest-api) | `netcup_scp_server`, `netcup_scp_server_action` (also an action) | `netcup_scp_server`, `netcup_scp_servers`, `netcup_scp_server_metrics`, `netcup_scp_server_logs` |
 | **Networking & rDNS** | [SCP REST API](https://www.netcup.com/en/helpcenter/documentation/server/rest-api) | `netcup_scp_rdns`, `netcup_scp_server_interface`, `netcup_scp_failover_ip_v4`, `netcup_scp_failover_ip_v6`, `netcup_scp_user_vlan` | `netcup_scp_rdns_ipv4`, `netcup_scp_rdns_ipv6`, `netcup_scp_server_interface`, `netcup_scp_server_interfaces`, `netcup_scp_user_failoverips_v4`, `netcup_scp_user_failoverips_v6`, `netcup_scp_user_vlan`, `netcup_scp_user_vlans`, `netcup_scp_vlan` |
 | **Firewall** | [SCP REST API](https://www.netcup.com/en/helpcenter/documentation/server/rest-api) | `netcup_scp_user_firewall_policy`, `netcup_scp_server_interface_firewall` | `netcup_scp_user_firewall_policy`, `netcup_scp_user_firewall_policies` |
 | **Storage & Snapshots** | [SCP REST API](https://www.netcup.com/en/helpcenter/documentation/server/rest-api) | `netcup_scp_server_snapshot`, `netcup_scp_user_image_upload`, `netcup_scp_user_iso_upload` | `netcup_scp_server_snapshot`, `netcup_scp_server_snapshots`, `netcup_scp_server_disk`, `netcup_scp_server_disks`, `netcup_scp_server_disk_supported_drivers`, `netcup_scp_server_imageflavours`, `netcup_scp_server_iso`, `netcup_scp_server_isoimages`, `netcup_scp_user_image`, `netcup_scp_user_image_part`, `netcup_scp_user_images`, `netcup_scp_user_iso`, `netcup_scp_user_iso_part`, `netcup_scp_user_isos` |
@@ -107,6 +107,9 @@ The provider is built on Terraform Plugin Framework protocol version 6 and expos
 - **Ephemeral resources** (`Terraform >= 1.10`):
   `netcup_scp_access_token` exchanges a refresh token for a short-lived access token that is never stored in Terraform state or plan files.
 
+- **Actions** (`Terraform >= 1.14`):
+  `netcup_scp_server_action` runs a server action from `action_trigger` or `terraform apply -invoke`, without keeping a resource in state.
+
 ### `netcup_scp_access_token` ephemeral resource
 
 ```hcl
@@ -117,6 +120,21 @@ ephemeral "netcup_scp_access_token" "token" {
 provider "netcup" {
   scp_access_token = ephemeral.netcup_scp_access_token.token.access_token
 }
+```
+
+### `netcup_scp_server_action` action
+
+```hcl
+action "netcup_scp_server_action" "restart" {
+  config {
+    server_id = 12345
+    action    = "reset"
+  }
+}
+```
+
+```shell
+terraform apply -invoke=action.netcup_scp_server_action.restart
 ```
 
 ### `provider::netcup::ip_version` function

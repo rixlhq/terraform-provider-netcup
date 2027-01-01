@@ -14,7 +14,7 @@ Works with both **Terraform** and **OpenTofu** (protocol version 6) to manage ne
 - **CloudDNS REST API** (`https://api.netcup.com`) — atomic, strict changesets for DNS records and domain metadata (modern replacement for the legacy CCP DNS API).
 - **Server Control Panel (SCP) REST API** (`https://www.servercontrolpanel.de/scp-core`) — manage virtual servers (**VPS / Root Server**), **reverse DNS (rDNS)**, network interfaces, **firewalls**, **VLANs**, **failover IPs**, **snapshots**, **custom images / ISOs**, tasks, and account SSH keys.
 
-Protocol version 6 features include **ephemeral resources** (`netcup_scp_access_token`, Terraform / OpenTofu >= 1.10) and **provider functions** (`provider::netcup::ip_version`, Terraform / OpenTofu >= 1.8).
+Protocol version 6 features include **ephemeral resources** (`netcup_scp_access_token`, Terraform / OpenTofu >= 1.10), **provider functions** (`provider::netcup::ip_version`, Terraform / OpenTofu >= 1.8), and **actions** ([`netcup_scp_server_action`](actions/scp_server_action.md), Terraform >= 1.14).
 
 ## Example Usage
 
@@ -44,10 +44,10 @@ Configure CloudDNS credentials, SCP credentials, or both depending on the resour
 
 ## Resources & Data Sources Overview
 
-| Category | Resources | Data Sources | Ephemeral / Functions |
+| Category | Resources | Data Sources | Ephemeral / Functions / Actions |
 | :--- | :--- | :--- | :--- |
 | **CloudDNS** | `netcup_clouddns_record` | `netcup_clouddns_domains`, `netcup_clouddns_records` | — |
-| **Servers** | `netcup_scp_server`, `netcup_scp_server_action` | `netcup_scp_server`, `netcup_scp_servers`, `netcup_scp_server_metrics`, `netcup_scp_server_logs` | — |
+| **Servers** | `netcup_scp_server`, `netcup_scp_server_action` | `netcup_scp_server`, `netcup_scp_servers`, `netcup_scp_server_metrics`, `netcup_scp_server_logs` | `netcup_scp_server_action` (action) |
 | **Networking & rDNS** | `netcup_scp_rdns`, `netcup_scp_server_interface`, `netcup_scp_failover_ip_v4`, `netcup_scp_failover_ip_v6`, `netcup_scp_user_vlan` | `netcup_scp_rdns_ipv4`, `netcup_scp_rdns_ipv6`, `netcup_scp_server_interface`, `netcup_scp_server_interfaces`, `netcup_scp_user_failoverips_v4`, `netcup_scp_user_failoverips_v6`, `netcup_scp_user_vlan`, `netcup_scp_user_vlans`, `netcup_scp_vlan` | `provider::netcup::ip_version` |
 | **Firewalls** | `netcup_scp_user_firewall_policy`, `netcup_scp_server_interface_firewall` | `netcup_scp_user_firewall_policy`, `netcup_scp_user_firewall_policies` | — |
 | **Snapshots, Disks, Custom Images & ISOs** | `netcup_scp_server_snapshot`, `netcup_scp_user_image_upload`, `netcup_scp_user_iso_upload` | `netcup_scp_server_snapshot`, `netcup_scp_server_snapshots`, `netcup_scp_server_disk`, `netcup_scp_server_disks`, `netcup_scp_server_disk_supported_drivers`, `netcup_scp_server_imageflavours`, `netcup_scp_server_iso`, `netcup_scp_server_isoimages`, `netcup_scp_user_image`, `netcup_scp_user_image_part`, `netcup_scp_user_images`, `netcup_scp_user_iso`, `netcup_scp_user_iso_part`, `netcup_scp_user_isos` | — |

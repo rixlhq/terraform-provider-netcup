@@ -13,12 +13,12 @@ This guide maps every REST and OAuth 2.0 / OIDC endpoint used by the Terraform P
 
 ## Summary
 
-| API | Base URL (Default) | Resources | Data Sources | Ephemeral Resources | Functions |
-| :--- | :--- | ---: | ---: | ---: | ---: |
-| **CloudDNS REST API** | `https://api.netcup.com` | 1 | 2 | — | — |
-| **SCP REST API** | `https://www.servercontrolpanel.de/scp-core` | 15 | 38 | — | — |
-| **SCP OAuth 2.0 / OIDC** | `https://www.servercontrolpanel.de/realms/scp` | — | — | 1 | — |
-| **Local Helper** | — | — | — | — | 1 (`provider::netcup::ip_version`) |
+| API | Base URL (Default) | Resources | Data Sources | Ephemeral Resources | Functions | Actions |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: |
+| **CloudDNS REST API** | `https://api.netcup.com` | 1 | 2 | — | — | — |
+| **SCP REST API** | `https://www.servercontrolpanel.de/scp-core` | 15 | 38 | — | — | 1 |
+| **SCP OAuth 2.0 / OIDC** | `https://www.servercontrolpanel.de/realms/scp` | — | — | 1 | — | — |
+| **Local Helper** | — | — | — | — | 1 (`provider::netcup::ip_version`) | — |
 
 ---
 
@@ -157,7 +157,7 @@ Asynchronous operations returning HTTP `202 Accepted` with a task payload are au
 
 ### `netcup_scp_server_action`
 
-All actions supported by [`netcup_scp_server_action`](../resources/scp_server_action.md). Wherever a `body` is listed, the write-only `body_wo` can be used instead:
+All actions supported by [`netcup_scp_server_action`](../resources/scp_server_action.md). The [`netcup_scp_server_action` action](../actions/scp_server_action.md) (Terraform >= 1.14) supports the same values. Wherever a `body` is listed, the resource also accepts the write-only `body_wo`:
 
 | `action` Value | Method | Endpoint | Required `arguments` / `body` |
 | :--- | :--- | :--- | :--- |
