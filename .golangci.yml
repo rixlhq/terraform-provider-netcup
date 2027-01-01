@@ -102,6 +102,12 @@ linters:
             - max: 250
               skip-comments: true
               skip-blank-lines: true
+  exclusions:
+    rules:
+      - path: _test\.go
+        linters:
+          - forbidigo
+        text: time\.Sleep
 formatters:
   enable:
     - gofmt
