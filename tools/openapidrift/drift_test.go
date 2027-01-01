@@ -130,7 +130,7 @@ func TestDiffEndpointsAndConstraintsAndEnums(t *testing.T) {
 
 	md := renderMarkdown(report)
 	assertReportContains(t, md,
-		reportMarker,
+		apiProfiles()[apiSCP].marker,
 		"<!-- openapi-drift-fingerprint:"+reportFingerprint(report)+" -->",
 		"2026.1230.010203",
 		"GET /api/v1/servers/{id}/metrics",

@@ -23,6 +23,9 @@ type DriftReport struct {
 
 	OtherChanges []string
 
+	// api selects the report heading and marker; empty means SCP.
+	api string
+
 	normalizedBase string
 	normalizedLive string
 }

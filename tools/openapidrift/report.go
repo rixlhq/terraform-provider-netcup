@@ -30,10 +30,15 @@ func summaryLine(report DriftReport) string {
 }
 
 func renderMarkdown(report DriftReport) string {
+	// run rejects unknown APIs before any report is rendered.
+	profile, err := lookupProfile(report.api)
+	if err != nil {
+		profile = apiProfiles()[apiSCP]
+	}
 	var b strings.Builder
-	b.WriteString(reportMarker + "\n")
+	b.WriteString(profile.marker + "\n")
 	fmt.Fprintf(&b, "<!-- openapi-drift-fingerprint:%s -->\n", reportFingerprint(report))
-	b.WriteString("## Netcup SCP OpenAPI Drift Report\n\n")
+	fmt.Fprintf(&b, "## Netcup %s OpenAPI Drift Report\n\n", profile.displayName)
 	fmt.Fprintf(&b, "- **Live spec version:** `%s`\n", displayVersion(report.LiveVersion))
 	if report.BaselineVersion != "" {
 		fmt.Fprintf(&b, "- **Baseline spec version:** `%s`\n", report.BaselineVersion)
@@ -55,9 +60,17 @@ func renderMarkdown(report DriftReport) string {
 	b.WriteString("---\n")
 	b.WriteString("To refresh the committed baseline after reviewing and updating the provider:\n\n")
 	b.WriteString("```shell\n")
-	b.WriteString("go run ./tools/openapidrift --update-baseline\n")
+	fmt.Fprintf(&b, "go run ./tools/openapidrift%s --update-baseline\n", apiFlag(report.api))
 	b.WriteString("```\n")
 	return b.String()
+}
+
+// apiFlag returns the --api argument needed to reproduce a run, if any.
+func apiFlag(api string) string {
+	if api == "" || api == apiSCP {
+		return ""
+	}
+	return " --api " + api
 }
 
 func writeListSection(b *strings.Builder, heading string, items []string, code bool) {
