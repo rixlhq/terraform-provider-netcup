@@ -1,4 +1,4 @@
-// Command openapidrift checks the live Netcup SCP OpenAPI specification against a committed normalized baseline.
+// Command openapidrift checks a live Netcup OpenAPI specification (SCP or CloudDNS) against a committed normalized baseline.
 package main
 
 import (
@@ -17,6 +17,7 @@ import (
 )
 
 type config struct {
+	api            string
 	specURL        string
 	baselinePath   string
 	reportPath     string
@@ -27,15 +28,12 @@ type config struct {
 }
 
 const (
-	defaultSpecURL      = "https://www.servercontrolpanel.de/scp-core/api/v1/openapi"
-	defaultBaselinePath = "tools/openapidrift/baseline/scp.json"
-	defaultTimeout      = 30 * time.Second
-	specURLEnvVar       = "OPENAPI_SPEC_URL"
-	githubOutputEnvVar  = "GITHUB_OUTPUT"
-	reportMarker        = "<!-- openapi-drift-report -->"
-	maxSpecBytes        = 16 << 20
-	filePerm            = 0o644
-	dirPerm             = 0o755
+	defaultTimeout     = 30 * time.Second
+	specURLEnvVar      = "OPENAPI_SPEC_URL"
+	githubOutputEnvVar = "GITHUB_OUTPUT"
+	maxSpecBytes       = 16 << 20
+	filePerm           = 0o644
+	dirPerm            = 0o755
 )
 
 var errEmptyGitHubOutput = errors.New("--write-outputs requires GITHUB_OUTPUT environment variable to be set")
@@ -49,14 +47,11 @@ func main() {
 }
 
 func parseFlags() config {
-	defaultURL := defaultSpecURL
-	if envURL := strings.TrimSpace(os.Getenv(specURLEnvVar)); envURL != "" {
-		defaultURL = envURL
-	}
-
 	var cfg config
-	flag.StringVar(&cfg.specURL, "spec-url", defaultURL, "URL of the live OpenAPI JSON specification")
-	flag.StringVar(&cfg.baselinePath, "baseline", defaultBaselinePath, "path to the committed normalized baseline JSON file")
+	flag.StringVar(&cfg.api, "api", apiSCP, "API to check: scp or clouddns")
+	flag.StringVar(&cfg.specURL, "spec-url", strings.TrimSpace(os.Getenv(specURLEnvVar)),
+		"URL of the live OpenAPI JSON specification (default depends on --api)")
+	flag.StringVar(&cfg.baselinePath, "baseline", "", "path to the committed normalized baseline JSON file (default depends on --api)")
 	flag.StringVar(&cfg.reportPath, "report", "", "optional path to write the Markdown drift report")
 	flag.BoolVar(&cfg.updateBaseline, "update-baseline", false, "fetch the live spec, normalize it, and write it to --baseline")
 	flag.BoolVar(&cfg.writeOutputs, "write-outputs", false, "append drift outputs to GITHUB_OUTPUT")
@@ -67,6 +62,11 @@ func parseFlags() config {
 }
 
 func run(ctx context.Context, cfg config, out io.Writer) error {
+	cfg, err := cfg.withDefaults()
+	if err != nil {
+		return err
+	}
+
 	liveRaw, err := fetchSpec(ctx, cfg.specURL, cfg.timeout)
 	if err != nil {
 		return err
@@ -85,6 +85,7 @@ func run(ctx context.Context, cfg config, out io.Writer) error {
 	if err != nil {
 		return err
 	}
+	report.api = cfg.api
 
 	if err := writeOutputsAndReport(cfg, report); err != nil {
 		return err

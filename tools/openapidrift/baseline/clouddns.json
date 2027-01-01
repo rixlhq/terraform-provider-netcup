@@ -1,0 +1,2122 @@
+{
+  "components": {
+    "schemas": {
+      "DnsRecordInput": {
+        "properties": {
+          "name": {
+            "description": "record name relative to the zone (e.g. www or sub1.sub2), '@' for the zone apex, '*' as wildcard label",
+            "maxLength": 255,
+            "type": "string"
+          },
+          "rdata": {
+            "description": "record data in zone file format, validated according to the record type: A ipv4 address, AAAA ipv6 address, CNAME and NS hostname, MX \"priority hostname\", SRV \"priority weight port target\", TXT text, CAA \"flags tag \\\"value\\\"\", DS, SSHFP, TLSA, SMIMEA and OPENPGPKEY in their presentation format",
+            "maxLength": 65535,
+            "type": "string"
+          },
+          "ttl": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "type": {
+            "enum": [
+              "A",
+              "AAAA",
+              "CAA",
+              "CNAME",
+              "DS",
+              "MX",
+              "NS",
+              "OPENPGPKEY",
+              "SRV",
+              "SMIMEA",
+              "SSHFP",
+              "TLSA",
+              "TXT"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "rdata",
+          "ttl"
+        ],
+        "type": "object"
+      },
+      "DnsRecordType": {
+        "properties": {
+          "type": {
+            "items": {
+              "description": "Untyped value"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "Domain": {
+        "properties": {
+          "fqdn": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "isDnsManaged": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "DomainAcmeChallenge": {
+        "properties": {
+          "fqdn": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DomainDnsRecord": {
+        "properties": {
+          "identifier": {
+            "type": "string"
+          },
+          "immutable": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "rdata": {
+            "type": "string"
+          },
+          "ttl": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DomainDnsRevision": {
+        "properties": {
+          "createdAt": {
+            "type": "string"
+          },
+          "identifier": {
+            "type": "string"
+          },
+          "modifiedAt": {
+            "type": "string"
+          },
+          "serial": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ErrorResponse": {
+        "properties": {
+          "errors": {
+            "items": {
+              "$ref": "#/components/schemas/Message"
+            },
+            "type": "array"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/Message"
+            },
+            "type": "array"
+          },
+          "meta": {
+            "description": "Always null for this operation",
+            "type": "null"
+          },
+          "result": {
+            "description": "Always null for this operation",
+            "type": "null"
+          },
+          "success": {
+            "enum": [
+              false
+            ],
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "success",
+          "errors",
+          "messages",
+          "meta",
+          "result"
+        ],
+        "type": "object"
+      },
+      "Message": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Meta": {
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/Pagination"
+          },
+          "sort": {
+            "$ref": "#/components/schemas/Sort"
+          }
+        },
+        "type": "object"
+      },
+      "Pagination": {
+        "properties": {
+          "lastPage": {
+            "type": "integer"
+          },
+          "nextPage": {
+            "type": "integer"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "perPage": {
+            "type": "integer"
+          },
+          "previousPage": {
+            "type": "integer"
+          },
+          "totalEntries": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "Sort": {
+        "properties": {
+          "direction": {
+            "type": "string"
+          },
+          "field": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "bearerAuth": {
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "description": "Generated from the Api V1 route tree.",
+    "title": "netcup API"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/v1/dns/recordType": {
+      "get": {
+        "operationId": "NetcupApiV1DnsRecordTypeGetList",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "errors": {
+                      "items": {
+                        "$ref": "#/components/schemas/Message"
+                      },
+                      "type": "array"
+                    },
+                    "messages": {
+                      "items": {
+                        "$ref": "#/components/schemas/Message"
+                      },
+                      "type": "array"
+                    },
+                    "meta": {
+                      "description": "Always null for this operation",
+                      "type": "null"
+                    },
+                    "result": {
+                      "$ref": "#/components/schemas/DnsRecordType"
+                    },
+                    "success": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "errors",
+                    "messages",
+                    "meta",
+                    "result"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Ok"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          }
+        },
+        "summary": "GET /v1/dns/recordType",
+        "tags": [
+          "v1/dns"
+        ]
+      }
+    },
+    "/v1/domain": {
+      "get": {
+        "operationId": "NetcupApiV1DomainGetList",
+        "parameters": [
+          {
+            "description": "Sort field",
+            "in": "query",
+            "name": "field",
+            "required": false,
+            "schema": {
+              "enum": [
+                "domainId",
+                "fqdn"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Sort direction",
+            "in": "query",
+            "name": "direction",
+            "required": false,
+            "schema": {
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Page number",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Entries per page",
+            "in": "query",
+            "name": "perPage",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "fqdn",
+            "required": false,
+            "schema": {
+              "format": "hostname",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "domainId",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "errors": {
+                      "items": {
+                        "$ref": "#/components/schemas/Message"
+                      },
+                      "type": "array"
+                    },
+                    "messages": {
+                      "items": {
+                        "$ref": "#/components/schemas/Message"
+                      },
+                      "type": "array"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/Meta"
+                    },
+                    "result": {
+                      "items": {
+                        "$ref": "#/components/schemas/Domain"
+                      },
+                      "type": "array"
+                    },
+                    "success": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "errors",
+                    "messages",
+                    "meta",
+                    "result"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Ok"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /v1/domain",
+        "tags": [
+          "v1/domain"
+        ]
+      }
+    },
+    "/v1/domain/{domainId}/acme/challenge": {
+      "get": {
+        "operationId": "NetcupApiV1DomainAcmeGetList",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "domainId",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "errors": {
+                      "items": {
+                        "$ref": "#/components/schemas/Message"
+                      },
+                      "type": "array"
+                    },
+                    "messages": {
+                      "items": {
+                        "$ref": "#/components/schemas/Message"
+                      },
+                      "type": "array"
+                    },
+                    "meta": {
+                      "description": "Always null for this operation",
+                      "type": "null"
+                    },
+                    "result": {
+                      "items": {
+                        "$ref": "#/components/schemas/DomainAcmeChallenge"
+                      },
+                      "type": "array"
+                    },
+                    "success": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "errors",
+                    "messages",
+                    "meta",
+                    "result"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Ok"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /v1/domain/{domainId}/acme/challenge",
+        "tags": [
+          "v1/domain"
+        ]
+      },
+      "post": {
+        "operationId": "NetcupApiV1DomainAcmePost",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "domainId",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "scope": {
+                    "description": "'@' for the zone apex or a hostname label",
+                    "type": "string"
+                  },
+                  "value": {
+                    "pattern": "^[A-Za-z0-9_-]{43}$",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "scope",
+                  "value"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "errors": {
+                      "items": {
+                        "$ref": "#/components/schemas/Message"
+                      },
+                      "type": "array"
+                    },
+                    "messages": {
+                      "items": {
+                        "$ref": "#/components/schemas/Message"
+                      },
+                      "type": "array"
+                    },
+                    "meta": {
+                      "description": "Always null for this operation",
+                      "type": "null"
+                    },
+                    "result": {
+                      "items": {
+                        "$ref": "#/components/schemas/DomainAcmeChallenge"
+                      },
+                      "type": "array"
+                    },
+                    "success": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "errors",
+                    "messages",
+                    "meta",
+                    "result"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Ok"
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "errors": {
+                      "items": {
+                        "$ref": "#/components/schemas/Message"
+                      },
+                      "type": "array"
+                    },
+                    "messages": {
+                      "items": {
+                        "$ref": "#/components/schemas/Message"
+                      },
+                      "type": "array"
+                    },
+                    "meta": {
+                      "description": "Always null for this operation",
+                      "type": "null"
+                    },
+                    "result": {
+                      "items": {
+                        "$ref": "#/components/schemas/DomainAcmeChallenge"
+                      },
+                      "type": "array"
+                    },
+                    "success": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "errors",
+                    "messages",
+                    "meta",
+                    "result"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /v1/domain/{domainId}/acme/challenge",
+        "tags": [
+          "v1/domain"
+        ]
+      }
+    },
+    "/v1/domain/{domainId}/acme/challenge/{scope}/{value}": {
+      "delete": {
+        "operationId": "NetcupApiV1DomainAcmeDelete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "domainId",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "scope",
+            "required": true,
+            "schema": {
+              "description": "'@' for the zone apex or a hostname label",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "value",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9_-]{43}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "DELETE /v1/domain/{domainId}/acme/challenge/{scope}/{value}",
+        "tags": [
+          "v1/domain"
+        ]
+      },
+      "get": {
+        "operationId": "NetcupApiV1DomainAcmeGetIdentifier",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "domainId",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "scope",
+            "required": true,
+            "schema": {
+              "description": "'@' for the zone apex or a hostname label",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "value",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9_-]{43}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "errors": {
+                      "items": {
+                        "$ref": "#/components/schemas/Message"
+                      },
+                      "type": "array"
+                    },
+                    "messages": {
+                      "items": {
+                        "$ref": "#/components/schemas/Message"
+                      },
+                      "type": "array"
+                    },
+                    "meta": {
+                      "description": "Always null for this operation",
+                      "type": "null"
+                    },
+                    "result": {
+                      "items": {
+                        "$ref": "#/components/schemas/DomainAcmeChallenge"
+                      },
+                      "type": "array"
+                    },
+                    "success": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "errors",
+                    "messages",
+                    "meta",
+                    "result"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Ok"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /v1/domain/{domainId}/acme/challenge/{scope}/{value}",
+        "tags": [
+          "v1/domain"
+        ]
+      }
+    },
+    "/v1/domain/{domainId}/changeset": {
+      "post": {
+        "operationId": "NetcupApiV1DomainChangeSetPost",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "domainId",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "autoCommit": {
+                    "description": "also accepts the strings 'true', 'false', '1' and '0'",
+                    "type": "boolean"
+                  },
+                  "create": {
+                    "description": "list of records, may be omitted",
+                    "items": {
+                      "$ref": "#/components/schemas/DnsRecordInput"
+                    },
+                    "type": [
+                      "array",
+                      "null"
+                    ]
+                  },
+                  "delete": {
+                    "description": "list of records, may be omitted",
+                    "items": {
+                      "$ref": "#/components/schemas/DnsRecordInput"
+                    },
+                    "type": [
+                      "array",
+                      "null"
+                    ]
+                  },
+                  "strict": {
+                    "description": "also accepts the strings 'true', 'false', '1' and '0'",
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "autoCommit",
+                  "strict"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "errors": {
+                      "items": {
+                        "$ref": "#/components/schemas/Message"
+                      },
+                      "type": "array"
+                    },
+                    "messages": {
+                      "items": {
+                        "$ref": "#/components/schemas/Message"
+                      },
+                      "type": "array"
+                    },
+                    "meta": {
+                      "description": "Always null for this operation",
+                      "type": "null"
+                    },
+                    "result": {
+                      "$ref": "#/components/schemas/DomainDnsRevision"
+                    },
+                    "success": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "errors",
+                    "messages",
+                    "meta",
+                    "result"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Ok"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /v1/domain/{domainId}/changeset",
+        "tags": [
+          "v1/domain"
+        ]
+      }
+    },
+    "/v1/domain/{domainId}/dns/revision": {
+      "get": {
+        "operationId": "NetcupApiV1DomainDnsRevisionGetList",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "domainId",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Sort field",
+            "in": "query",
+            "name": "field",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Sort direction",
+            "in": "query",
+            "name": "direction",
+            "required": false,
+            "schema": {
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Page number",
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Entries per page",
+            "in": "query",
+            "name": "perPage",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "errors": {
+                      "items": {
+                        "$ref": "#/components/schemas/Message"
+                      },
+                      "type": "array"
+                    },
+                    "messages": {
+                      "items": {
+                        "$ref": "#/components/schemas/Message"
+                      },
+                      "type": "array"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/Meta"
+                    },
+                    "result": {
+                      "items": {
+                        "$ref": "#/components/schemas/DomainDnsRevision"
+                      },
+                      "type": "array"
+                    },
+                    "success": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "errors",
+                    "messages",
+                    "meta",
+                    "result"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Ok"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /v1/domain/{domainId}/dns/revision",
+        "tags": [
+          "v1/domain"
+        ]
+      },
+      "post": {
+        "operationId": "NetcupApiV1DomainDnsRevisionPost",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "domainId",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "errors": {
+                      "items": {
+                        "$ref": "#/components/schemas/Message"
+                      },
+                      "type": "array"
+                    },
+                    "messages": {
+                      "items": {
+                        "$ref": "#/components/schemas/Message"
+                      },
+                      "type": "array"
+                    },
+                    "meta": {
+                      "description": "Always null for this operation",
+                      "type": "null"
+                    },
+                    "result": {
+                      "$ref": "#/components/schemas/DomainDnsRevision"
+                    },
+                    "success": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "errors",
+                    "messages",
+                    "meta",
+                    "result"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Ok"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /v1/domain/{domainId}/dns/revision",
+        "tags": [
+          "v1/domain"
+        ]
+      }
+    },
+    "/v1/domain/{domainId}/dns/revision/{revisionId}": {
+      "delete": {
+        "operationId": "NetcupApiV1DomainDnsRevisionDelete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "domainId",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "revisionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "errors": {
+                      "items": {
+                        "$ref": "#/components/schemas/Message"
+                      },
+                      "type": "array"
+                    },
+                    "messages": {
+                      "items": {
+                        "$ref": "#/components/schemas/Message"
+                      },
+                      "type": "array"
+                    },
+                    "meta": {
+                      "description": "Always null for this operation",
+                      "type": "null"
+                    },
+                    "result": {
+                      "description": "Always null for this operation",
+                      "type": "null"
+                    },
+                    "success": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "errors",
+                    "messages",
+                    "meta",
+                    "result"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Ok"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "DELETE /v1/domain/{domainId}/dns/revision/{revisionId}",
+        "tags": [
+          "v1/domain"
+        ]
+      },
+      "get": {
+        "operationId": "NetcupApiV1DomainDnsRevisionGetIdentifier",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "domainId",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "revisionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "errors": {
+                      "items": {
+                        "$ref": "#/components/schemas/Message"
+                      },
+                      "type": "array"
+                    },
+                    "messages": {
+                      "items": {
+                        "$ref": "#/components/schemas/Message"
+                      },
+                      "type": "array"
+                    },
+                    "meta": {
+                      "description": "Always null for this operation",
+                      "type": "null"
+                    },
+                    "result": {
+                      "$ref": "#/components/schemas/DomainDnsRevision"
+                    },
+                    "success": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "errors",
+                    "messages",
+                    "meta",
+                    "result"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Ok"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /v1/domain/{domainId}/dns/revision/{revisionId}",
+        "tags": [
+          "v1/domain"
+        ]
+      }
+    },
+    "/v1/domain/{domainId}/dns/revision/{revisionId}/changeset": {
+      "post": {
+        "operationId": "NetcupApiV1DomainDnsRevisionChangeSetPost",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "domainId",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "revisionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "autoCommit": {
+                    "description": "also accepts the strings 'true', 'false', '1' and '0'",
+                    "type": "boolean"
+                  },
+                  "create": {
+                    "description": "list of records, may be omitted",
+                    "items": {
+                      "$ref": "#/components/schemas/DnsRecordInput"
+                    },
+                    "type": [
+                      "array",
+                      "null"
+                    ]
+                  },
+                  "delete": {
+                    "description": "list of records, may be omitted",
+                    "items": {
+                      "$ref": "#/components/schemas/DnsRecordInput"
+                    },
+                    "type": [
+                      "array",
+                      "null"
+                    ]
+                  },
+                  "strict": {
+                    "description": "also accepts the strings 'true', 'false', '1' and '0'",
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "autoCommit",
+                  "strict"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "errors": {
+                      "items": {
+                        "$ref": "#/components/schemas/Message"
+                      },
+                      "type": "array"
+                    },
+                    "messages": {
+                      "items": {
+                        "$ref": "#/components/schemas/Message"
+                      },
+                      "type": "array"
+                    },
+                    "meta": {
+                      "description": "Always null for this operation",
+                      "type": "null"
+                    },
+                    "result": {
+                      "$ref": "#/components/schemas/DomainDnsRevision"
+                    },
+                    "success": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "errors",
+                    "messages",
+                    "meta",
+                    "result"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Ok"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /v1/domain/{domainId}/dns/revision/{revisionId}/changeset",
+        "tags": [
+          "v1/domain"
+        ]
+      }
+    },
+    "/v1/domain/{domainId}/dns/revision/{revisionId}/commit": {
+      "post": {
+        "operationId": "NetcupApiV1DomainDnsRevisionCommitPost",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "domainId",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "revisionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "errors": {
+                      "items": {
+                        "$ref": "#/components/schemas/Message"
+                      },
+                      "type": "array"
+                    },
+                    "messages": {
+                      "items": {
+                        "$ref": "#/components/schemas/Message"
+                      },
+                      "type": "array"
+                    },
+                    "meta": {
+                      "description": "Always null for this operation",
+                      "type": "null"
+                    },
+                    "result": {
+                      "$ref": "#/components/schemas/DomainDnsRevision"
+                    },
+                    "success": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "errors",
+                    "messages",
+                    "meta",
+                    "result"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Ok"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /v1/domain/{domainId}/dns/revision/{revisionId}/commit",
+        "tags": [
+          "v1/domain"
+        ]
+      }
+    },
+    "/v1/domain/{domainId}/dns/revision/{revisionId}/record": {
+      "get": {
+        "operationId": "NetcupApiV1DomainDnsRevisionRecordGetList",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "domainId",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "revisionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "errors": {
+                      "items": {
+                        "$ref": "#/components/schemas/Message"
+                      },
+                      "type": "array"
+                    },
+                    "messages": {
+                      "items": {
+                        "$ref": "#/components/schemas/Message"
+                      },
+                      "type": "array"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/Meta"
+                    },
+                    "result": {
+                      "items": {
+                        "$ref": "#/components/schemas/DomainDnsRecord"
+                      },
+                      "type": "array"
+                    },
+                    "success": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "errors",
+                    "messages",
+                    "meta",
+                    "result"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Ok"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /v1/domain/{domainId}/dns/revision/{revisionId}/record",
+        "tags": [
+          "v1/domain"
+        ]
+      },
+      "post": {
+        "operationId": "NetcupApiV1DomainDnsRevisionRecordPost",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "domainId",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "revisionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "name": {
+                    "description": "record name relative to the zone (e.g. www or sub1.sub2), '@' for the zone apex, '*' as wildcard label",
+                    "maxLength": 255,
+                    "type": "string"
+                  },
+                  "rdata": {
+                    "description": "record data in zone file format, validated according to the record type: A ipv4 address, AAAA ipv6 address, CNAME and NS hostname, MX \"priority hostname\", SRV \"priority weight port target\", TXT text, CAA \"flags tag \\\"value\\\"\", DS, SSHFP, TLSA, SMIMEA and OPENPGPKEY in their presentation format",
+                    "maxLength": 65535,
+                    "type": "string"
+                  },
+                  "ttl": {
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "type": {
+                    "enum": [
+                      "A",
+                      "AAAA",
+                      "CAA",
+                      "CNAME",
+                      "DS",
+                      "MX",
+                      "NS",
+                      "OPENPGPKEY",
+                      "SRV",
+                      "SMIMEA",
+                      "SSHFP",
+                      "TLSA",
+                      "TXT"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "type",
+                  "rdata",
+                  "ttl"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "errors": {
+                      "items": {
+                        "$ref": "#/components/schemas/Message"
+                      },
+                      "type": "array"
+                    },
+                    "messages": {
+                      "items": {
+                        "$ref": "#/components/schemas/Message"
+                      },
+                      "type": "array"
+                    },
+                    "meta": {
+                      "description": "Always null for this operation",
+                      "type": "null"
+                    },
+                    "result": {
+                      "$ref": "#/components/schemas/DomainDnsRecord"
+                    },
+                    "success": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "errors",
+                    "messages",
+                    "meta",
+                    "result"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Ok"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "POST /v1/domain/{domainId}/dns/revision/{revisionId}/record",
+        "tags": [
+          "v1/domain"
+        ]
+      }
+    },
+    "/v1/domain/{domainId}/dns/revision/{revisionId}/record/{recordId}": {
+      "delete": {
+        "operationId": "NetcupApiV1DomainDnsRevisionRecordDelete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "domainId",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "revisionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "recordId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "errors": {
+                      "items": {
+                        "$ref": "#/components/schemas/Message"
+                      },
+                      "type": "array"
+                    },
+                    "messages": {
+                      "items": {
+                        "$ref": "#/components/schemas/Message"
+                      },
+                      "type": "array"
+                    },
+                    "meta": {
+                      "description": "Always null for this operation",
+                      "type": "null"
+                    },
+                    "result": {
+                      "description": "Always null for this operation",
+                      "type": "null"
+                    },
+                    "success": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "errors",
+                    "messages",
+                    "meta",
+                    "result"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Ok"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "DELETE /v1/domain/{domainId}/dns/revision/{revisionId}/record/{recordId}",
+        "tags": [
+          "v1/domain"
+        ]
+      },
+      "get": {
+        "operationId": "NetcupApiV1DomainDnsRevisionRecordGet",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "domainId",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "revisionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "recordId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "errors": {
+                      "items": {
+                        "$ref": "#/components/schemas/Message"
+                      },
+                      "type": "array"
+                    },
+                    "messages": {
+                      "items": {
+                        "$ref": "#/components/schemas/Message"
+                      },
+                      "type": "array"
+                    },
+                    "meta": {
+                      "description": "Always null for this operation",
+                      "type": "null"
+                    },
+                    "result": {
+                      "$ref": "#/components/schemas/DomainDnsRecord"
+                    },
+                    "success": {
+                      "enum": [
+                        true
+                      ],
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "errors",
+                    "messages",
+                    "meta",
+                    "result"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Ok"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "GET /v1/domain/{domainId}/dns/revision/{revisionId}/record/{recordId}",
+        "tags": [
+          "v1/domain"
+        ]
+      }
+    },
+    "/v1/openapi.json": {
+      "get": {
+        "operationId": "NetcupApiV1OpenApiGet",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "description": "Raw json document, not wrapped in the response envelope",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Ok"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "GET /v1/openapi.json",
+        "tags": [
+          "v1/openapi.json"
+        ]
+      }
+    }
+  },
+  "servers": [
+    {
+      "description": "netcup API",
+      "url": "https://api.netcup.com"
+    }
+  ]
+}
