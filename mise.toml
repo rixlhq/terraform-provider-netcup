@@ -2,6 +2,7 @@
 arbitre = "3.0.0"
 go = "1.27.5"
 terraform = "1.17.3"
+opentofu = "1.13.11"
 golangci-lint = "2.16.0"
 lefthook = "2.3.3"
 goreleaser = "2.20.6"
@@ -29,6 +30,12 @@ description = "Run acceptance tests with TF_ACC=1 (uses mock SCP server by defau
 usage = 'arg "<pkg>" default="./..."'
 env = { TF_ACC = "1" }
 run = "go test -v -race -cover -timeout=120m -parallel=10 ${usage_pkg?}"
+
+[tasks.testacc-tofu]
+description = "Run acceptance tests with OpenTofu instead of Terraform"
+usage = 'arg "<pkg>" default="./..."'
+env = { TF_ACC = "1", TF_ACC_PROVIDER_HOST = "registry.opentofu.org" }
+run = 'TF_ACC_TERRAFORM_PATH="$(mise which tofu)" go test -v -race -cover -timeout=120m -parallel=10 ${usage_pkg?}'
 
 [tasks.fmt]
 description = "Format Go source files"
