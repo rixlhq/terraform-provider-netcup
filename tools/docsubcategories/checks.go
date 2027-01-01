@@ -22,7 +22,7 @@ const (
 var markdownLinkRe = regexp.MustCompile(`\[[^\]]+\]\(([^)#]+)(?:#[^)]+)?\)`)
 
 func runDocChecks(docsRoot string, res *result) error {
-	for _, category := range []string{dirResources, dirDataSources, dirEphemeralResources, dirFunctions, dirActions} {
+	for _, category := range []string{dirResources, dirDataSources, dirEphemeralResources, dirFunctions, dirActions, dirListResources} {
 		if err := checkCategoryDocs(docsRoot, category, res); err != nil {
 			return err
 		}
@@ -68,8 +68,24 @@ func checkDocFile(catDir, category, name string, res *result) error {
 		res.issues = append(res.issues, fmt.Sprintf("missing %q in docs/%s", headingImport, rel))
 	}
 
+	if category == dirResources {
+		checkIdentityExample(strings.TrimSuffix(name, ".md"), res)
+	}
 	checkExampleFile(category, strings.TrimSuffix(name, ".md"), res)
 	return nil
+}
+
+// checkIdentityExample requires an import by identity next to every import
+// command, because the docs only show the identity of a resource with one.
+func checkIdentityExample(stem string, res *result) {
+	dir := filepath.Join(examplesDir, dirResources, providerPrefix+stem)
+	if _, err := os.Stat(filepath.Join(dir, "import.sh")); err != nil {
+		return
+	}
+	example := filepath.Join(dir, "import-by-identity.tf")
+	if _, err := os.Stat(example); err != nil {
+		res.issues = append(res.issues, "missing example file "+filepath.ToSlash(example))
+	}
 }
 
 func checkExampleFile(category, stem string, res *result) {
@@ -81,6 +97,8 @@ func checkExampleFile(category, stem string, res *result) {
 		relExample = filepath.Join(examplesDir, category, providerPrefix+stem, "data-source.tf")
 	case dirActions:
 		relExample = filepath.Join(examplesDir, category, providerPrefix+stem, "action.tf")
+	case dirListResources:
+		relExample = filepath.Join(examplesDir, category, providerPrefix+stem, "list-resource.tfquery.hcl")
 	default:
 		return
 	}

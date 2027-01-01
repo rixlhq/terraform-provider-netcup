@@ -95,7 +95,11 @@ func (r *runner) check(ctx context.Context, src, dst string) (string, error) {
 	if err := prepare(dst, sources); err != nil {
 		return "", err
 	}
-	output, err := r.command(ctx, dst, "validate", "-no-color").CombinedOutput()
+	args := []string{"validate", "-no-color"}
+	if hasQuery(sources) {
+		args = append(args, "-query")
+	}
+	output, err := r.command(ctx, dst, args...).CombinedOutput()
 	if err != nil {
 		return "", fmt.Errorf("terraform validate: %w\n%s", err, diagnostics(string(output)))
 	}

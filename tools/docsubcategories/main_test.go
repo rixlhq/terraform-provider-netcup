@@ -41,8 +41,9 @@ func TestActionSubcategory(t *testing.T) {
 	}
 }
 
-func TestActionExampleChecks(t *testing.T) {
+func TestExampleChecks(t *testing.T) {
 	t.Chdir(t.TempDir())
+	writeTestFile(t, filepath.Join(docsDir, dirListResources, "scp_server.md"), "## Example Usage\n")
 	writeTestFile(t, filepath.Join(docsDir, dirActions, "scp_server_action.md"), "# no example\n")
 
 	var res result
@@ -52,8 +53,26 @@ func TestActionExampleChecks(t *testing.T) {
 	want := []string{
 		`missing "## Example Usage" in docs/actions/scp_server_action.md`,
 		"missing example file examples/actions/netcup_scp_server_action/action.tf",
+		"missing example file examples/list-resources/netcup_scp_server/list-resource.tfquery.hcl",
 	}
 	if strings.Join(res.issues, "\n") != strings.Join(want, "\n") {
+		t.Errorf("issues = %q, want %q", res.issues, want)
+	}
+}
+
+func TestIdentityExampleCheck(t *testing.T) {
+	t.Chdir(t.TempDir())
+	writeTestFile(t, filepath.Join(docsDir, dirResources, "scp_server.md"), "## Example Usage\n## Import\n")
+	dir := filepath.Join(examplesDir, dirResources, "netcup_scp_server")
+	writeTestFile(t, filepath.Join(dir, "resource.tf"), "")
+	writeTestFile(t, filepath.Join(dir, "import.sh"), "")
+
+	var res result
+	if err := runDocChecks(docsDir, &res); err != nil {
+		t.Fatal(err)
+	}
+	want := "missing example file examples/resources/netcup_scp_server/import-by-identity.tf"
+	if len(res.issues) != 1 || res.issues[0] != want {
 		t.Errorf("issues = %q, want %q", res.issues, want)
 	}
 }

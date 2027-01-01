@@ -13,6 +13,8 @@ import (
 
 const (
 	tfExt = ".tf"
+	// queryExt marks files with list blocks for `terraform query`.
+	queryExt = ".tfquery.hcl"
 	// scaffoldName is the file added to a copied example to make a snippet a complete module.
 	scaffoldName = "zz_examplescheck.tf"
 )
@@ -24,14 +26,18 @@ var (
 	requiredVersionRe = regexp.MustCompile(`(?m)^\s*required_version\s*=\s*"[^"]*?(?:>=|~>)\s*([0-9.]+)`)
 )
 
-// exampleDirs returns every directory below root that holds .tf files.
+func isSource(name string) bool {
+	return filepath.Ext(name) == tfExt || strings.HasSuffix(name, queryExt)
+}
+
+// exampleDirs returns every directory below root that holds Terraform files.
 func exampleDirs(root string) ([]string, error) {
 	var dirs []string
 	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
-		if !entry.IsDir() && filepath.Ext(path) == tfExt && !slices.Contains(dirs, filepath.Dir(path)) {
+		if !entry.IsDir() && isSource(path) && !slices.Contains(dirs, filepath.Dir(path)) {
 			dirs = append(dirs, filepath.Dir(path))
 		}
 		return nil
@@ -40,13 +46,13 @@ func exampleDirs(root string) ([]string, error) {
 		return nil, fmt.Errorf("walk %s: %w", root, err)
 	}
 	if len(dirs) == 0 {
-		return nil, fmt.Errorf("no %s files found below %s", tfExt, root)
+		return nil, fmt.Errorf("no Terraform files found below %s", root)
 	}
 	slices.Sort(dirs)
 	return dirs, nil
 }
 
-// readSources returns the contents of the .tf files in dir keyed by file name.
+// readSources returns the contents of the Terraform files in dir keyed by file name.
 func readSources(dir string) (map[string]string, error) {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
@@ -54,7 +60,7 @@ func readSources(dir string) (map[string]string, error) {
 	}
 	sources := make(map[string]string, len(entries))
 	for _, entry := range entries {
-		if entry.IsDir() || filepath.Ext(entry.Name()) != tfExt {
+		if entry.IsDir() || !isSource(entry.Name()) {
 			continue
 		}
 		raw, err := os.ReadFile(filepath.Join(dir, entry.Name()))
