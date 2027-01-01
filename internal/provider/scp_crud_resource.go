@@ -60,6 +60,9 @@ type scpCrudResourceSpec struct {
 	amendBody func(change resourceChange, body map[string]any)
 	// validate optionally validates config/plan values before execution.
 	validate func(ctx context.Context, v tftypes.Value) error
+	// inferInputs derives attributes that the API accepts on create but does
+	// not return as such. They only fill null values, as after an import.
+	inferInputs func(remote map[string]any) map[string]any
 }
 
 var (

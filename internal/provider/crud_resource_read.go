@@ -34,11 +34,27 @@ func (r *scpCrudResource) refreshState(ctx context.Context, base tftypes.Value, 
 	if key := r.spec.absentWhenNull; key != "" && (!isObject || obj[key] == nil) {
 		return tftypes.Value{}, fmt.Errorf("remote object has no %s: %w", key, scpclient.ErrNotFound)
 	}
+	if r.spec.inferInputs != nil {
+		inferNullInputs(base, obj, r.spec.inferInputs(obj))
+	}
 	apiState, err := scpcommon.JSONToTfValue(ctx, tfType, decoded)
 	if err != nil {
 		return tftypes.Value{}, err
 	}
 	return r.applyIdFromAttr(base, overlayKnown(clearRemoteNulls(base, obj), apiState)), nil
+}
+
+// inferNullInputs adds the inferred attributes to obj that are null in base.
+func inferNullInputs(base tftypes.Value, obj, inferred map[string]any) {
+	var attrs map[string]tftypes.Value
+	if err := base.As(&attrs); err != nil {
+		return
+	}
+	for name, value := range inferred {
+		if attrs[name].IsNull() {
+			obj[name] = value
+		}
+	}
 }
 
 // clearRemoteNulls nulls the top-level attributes of base that obj explicitly
