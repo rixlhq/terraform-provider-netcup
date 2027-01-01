@@ -38,9 +38,9 @@ provider "netcup" {
 				),
 			},
 			{
-				Config: scpServerInterfaceConfig(providerConfig, 777, "e1000"),
+				Config: scpServerInterfaceConfig(providerConfig, 777, "E1000"),
 				Check: resource.ComposeAggregateTestCheckFunc(
-					resource.TestCheckResourceAttr("netcup_scp_server_interface.test", "network_driver", "e1000"),
+					resource.TestCheckResourceAttr("netcup_scp_server_interface.test", "network_driver", "E1000"),
 					resource.TestCheckResourceAttr("netcup_scp_server_interface.test", "mac", "00:11:22:33:44:55"),
 					resource.TestCheckResourceAttr("netcup_scp_server_interface.test", "speed_in_mbits", "1000"),
 				),
