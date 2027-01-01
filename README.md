@@ -19,7 +19,7 @@ Built with the modern **Terraform Plugin Framework** (protocol version 6), suppo
 ## Requirements
 
 - [Terraform](https://developer.hashicorp.com/terraform/downloads) >= 1.0 or [OpenTofu](https://opentofu.org/docs/intro/install/) >= 1.6 (>= 1.8 for provider-defined functions, >= 1.10 for ephemeral resources; Terraform >= 1.14 for actions)
-- [Go](https://go.dev/doc/install) >= 1.26
+- [Go](https://go.dev/doc/install) >= 1.27.5
 - [mise](https://mise.jdx.dev/) (recommended for running tasks and installing tools)
 
 ## Documentation & Guides
