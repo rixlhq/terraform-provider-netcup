@@ -62,7 +62,7 @@ func (r *ScpServerInterfaceResource) Schema(_ context.Context, _ resource.Schema
 				MarkdownDescription: "Network driver for this interface (`VIRTIO`, `E1000`, `E1000E`, `RTL8139`, or `VMXNET3`).",
 				Required:            true,
 				Validators: []validator.String{
-					stringvalidator.OneOfCaseInsensitive("VIRTIO", "E1000", "E1000E", "RTL8139", "VMXNET3"),
+					stringvalidator.OneOfCaseInsensitive("VIRTIO", "E1000", "E1000E", "RTL8139", "VMXNET3"), //nolint:forbidigo // Read keeps the configured spelling if it only differs in case.
 				},
 			},
 			"mac": schema.StringAttribute{
