@@ -51,7 +51,7 @@ func scpUserListResources() []func() list.ListResource {
 			path:        "/api/v1/users/{user_id}/firewall-policies",
 			parent:      attrUserID, itemAttr: "id", itemKey: "id", nameKeys: []string{"name"},
 			paged:   true,
-			filters: map[string]string{"q": "Only list firewall policies that match this search text."},
+			filters: map[string]string{"q": "Only list firewall policies whose name or description contains this text."},
 		}),
 		newSCPListResource(scpListSpec{
 			managed:     NewScpUserSshKeyResource,

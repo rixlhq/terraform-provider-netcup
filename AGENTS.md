@@ -30,9 +30,10 @@ For exercising SCP data sources and resources against a local mock SCP API, see 
 Whenever you add, rename, remove, or change a resource, data source, ephemeral resource, or provider function:
 
 1. **Examples (`examples/`):**
-   - Resource: `examples/resources/netcup_<name>/resource.tf` and `import.sh` (uncommented `terraform import` command). For one-off action resources that do not support import, add a custom template in `templates/resources/<name>.md.tmpl` with an `## Import` section stating import is not supported.
+   - Resource: `examples/resources/netcup_<name>/resource.tf` and `import.sh` (uncommented `terraform import` command), and `import-by-identity.tf` (the same import with an `identity` block). For one-off action resources that do not support import, add a custom template in `templates/resources/<name>.md.tmpl` with an `## Import` section stating import is not supported.
    - Data source: `examples/data-sources/netcup_<name>/data-source.tf` (use RFC 5737 / RFC 3849 placeholder IPs such as `192.0.2.10` / `2001:db8::10`, mark sensitive outputs with `sensitive = true`).
    - Ephemeral resource: `examples/ephemeral-resources/<name>/ephemeral-resource.tf`.
+   - List resource: `examples/list-resources/netcup_<name>/list-resource.tfquery.hcl`. Add a list resource when the API can list the objects of an importable resource (`internal/provider/scp_list_specs.go`).
    - Function: `examples/functions/<name>/function.tf` (keep `required_providers` version constraints current, e.g. `~> 3.0`).
    - Run `terraform fmt -recursive examples/`.
 2. **Documentation tooling (`tools/`):**
@@ -49,6 +50,7 @@ Whenever you add, rename, remove, or change a resource, data source, ephemeral r
 
 `internal/provider/*_conformance_test.go` lint every registered object, so new ones are covered automatically. They check that:
 
+- an importable resource has an identity (see `internal/provider/resource_identity.go`);
 - a computed `id` keeps its value during updates, and path parameters use `RequiresReplace`;
 - configurable attributes reach the API, and passwords have a write-only alternative (`<name>_wo` with `<name>_wo_version`);
 - a missing client gives an error instead of a panic, and an object deleted outside Terraform is removed from state and can be destroyed;

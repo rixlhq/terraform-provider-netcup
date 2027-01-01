@@ -10,7 +10,7 @@ A [Terraform](https://www.terraform.io) and [OpenTofu](https://opentofu.org) pro
 - **[CloudDNS REST API](https://www.netcup.com/en/helpcenter/documentation/domain/cloud-dns)** (Bearer API) — modern replacement for the legacy Customer Control Panel (CCP) DomainWebservice DNS API; manage DNS records and ACME DNS-01 challenges, and query domain metadata with atomic changesets.
 - **[Server Control Panel (SCP) REST API](https://www.netcup.com/en/helpcenter/documentation/server/rest-api)** (OpenAPI / OAuth 2.0) — manage virtual servers (VPS / Root Server), reverse DNS (rDNS IPv4 & IPv6), network interfaces, VLANs, failover IPs, firewall policies, snapshots, custom disk images, and ISOs.
 
-Built with the modern **Terraform Plugin Framework** (protocol version 6), supporting ephemeral token exchange (`netcup_scp_access_token`), provider functions (`provider::netcup::ip_version`), and actions (`netcup_scp_server_action`).
+Built with the modern **Terraform Plugin Framework** (protocol version 6), supporting ephemeral token exchange (`netcup_scp_access_token`), provider functions (`provider::netcup::ip_version`), actions (`netcup_scp_server_action`), and bulk import through list resources.
 
 > [!TIP]
 > **Looking for Customer Control Panel (CCP) DNS API support?**
@@ -18,7 +18,7 @@ Built with the modern **Terraform Plugin Framework** (protocol version 6), suppo
 
 ## Requirements
 
-- [Terraform](https://developer.hashicorp.com/terraform/downloads) >= 1.0 or [OpenTofu](https://opentofu.org/docs/intro/install/) >= 1.6 (>= 1.8 for provider-defined functions, >= 1.10 for ephemeral resources; Terraform >= 1.14 for actions)
+- [Terraform](https://developer.hashicorp.com/terraform/downloads) >= 1.0 or [OpenTofu](https://opentofu.org/docs/intro/install/) >= 1.6 (>= 1.8 for provider-defined functions, >= 1.10 for ephemeral resources; Terraform >= 1.14 for actions and bulk import)
 - [Go](https://go.dev/doc/install) >= 1.27.5
 - [mise](https://mise.jdx.dev/) (recommended for running tasks and installing tools)
 
@@ -27,6 +27,7 @@ Built with the modern **Terraform Plugin Framework** (protocol version 6), suppo
 - [Getting Started](docs/guides/getting-started.md) — end-to-end setup for Terraform and OpenTofu covering CloudDNS, VPS / Root Servers, SSH keys, firewall policies, and reverse DNS (rDNS).
 - [SCP Authentication](docs/guides/scp-authentication.md) — OAuth 2.0 / OIDC device-code flow, automatic refresh, ephemeral tokens, expiration, and revocation.
 - [Migrating from Legacy DNS to CloudDNS](docs/guides/migrating-to-clouddns.md) — zero-downtime migration from the deprecated CCP DNS API using `removed` and `import` blocks.
+- [Bulk Import](docs/guides/bulk-import.md) — find existing objects with `terraform query` and generate their import blocks and configuration (Terraform >= 1.14).
 - [API Coverage](docs/guides/api-coverage.md) — complete mapping of CloudDNS REST, SCP REST, and OAuth 2.0 endpoints to provider resources, data sources, and actions.
 
 ## Overview of Resources & Data Sources
@@ -109,6 +110,9 @@ The provider is built on Terraform Plugin Framework protocol version 6 and expos
 
 - **Actions** (`Terraform >= 1.14`):
   `netcup_scp_server_action` runs a server action from `action_trigger` or `terraform apply -invoke`, without keeping a resource in state.
+
+- **List resources** (`Terraform >= 1.14`):
+  `terraform query` finds existing servers, snapshots, interface firewalls, firewall policies, SSH keys, VLANs, failover IPs, and CloudDNS records, and generates their import blocks and configuration. See the [Bulk Import guide](docs/guides/bulk-import.md).
 
 ### `netcup_scp_access_token` ephemeral resource
 

@@ -2,23 +2,41 @@
 page_title: "API Coverage - Terraform Provider for Netcup"
 subcategory: ""
 description: |-
-  Complete mapping of netcup CloudDNS REST API, SCP REST API, and SCP OAuth 2.0 / OIDC endpoints to Terraform Provider for Netcup resources, data sources, ephemeral resources, and actions.
+  Complete mapping of netcup CloudDNS REST API, SCP REST API, and SCP OAuth 2.0 / OIDC endpoints to Terraform Provider for Netcup resources, data sources, ephemeral resources, actions, and list resources.
 ---
 
 # API Coverage
 
-This guide maps every REST and OAuth 2.0 / OIDC endpoint used by the Terraform Provider for Netcup to its corresponding resource, data source, ephemeral resource, or action.
+This guide maps every REST and OAuth 2.0 / OIDC endpoint used by the Terraform Provider for Netcup to its corresponding resource, data source, ephemeral resource, action, or list resource.
 
 ---
 
 ## Summary
 
-| API | Base URL (Default) | Resources | Data Sources | Ephemeral Resources | Functions | Actions |
-| :--- | :--- | ---: | ---: | ---: | ---: | ---: |
-| **CloudDNS REST API** | `https://api.netcup.com` | 2 | 4 | — | — | — |
-| **SCP REST API** | `https://www.servercontrolpanel.de/scp-core` | 15 | 38 | — | — | 1 |
-| **SCP OAuth 2.0 / OIDC** | `https://www.servercontrolpanel.de/realms/scp` | — | — | 1 | — | — |
-| **Local Helper** | — | — | — | — | 1 (`provider::netcup::ip_version`) | — |
+| API | Base URL (Default) | Resources | Data Sources | Ephemeral Resources | Functions | Actions | List Resources |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| **CloudDNS REST API** | `https://api.netcup.com` | 2 | 4 | — | — | — | 1 |
+| **SCP REST API** | `https://www.servercontrolpanel.de/scp-core` | 15 | 38 | — | — | 1 | 8 |
+| **SCP OAuth 2.0 / OIDC** | `https://www.servercontrolpanel.de/realms/scp` | — | — | 1 | — | — | — |
+| **Local Helper** | — | — | — | — | 1 (`provider::netcup::ip_version`) | — | — |
+
+---
+
+## List Resources
+
+`terraform query` uses these endpoints to find existing objects for [bulk import](bulk-import.md).
+
+| Endpoint | Method | Provider Object | Type | Notes |
+| :--- | :--- | :--- | :--- | :--- |
+| `/v1/domain/{domainId}/dns/revision/{revisionId}/record` | `GET` | [`netcup_clouddns_record`](../list-resources/clouddns_record.md) | List resource | Records in the active revision. |
+| `/api/v1/servers` | `GET` | [`netcup_scp_server`](../list-resources/scp_server.md) | List resource | Filters `name` and `q`. |
+| `/api/v1/servers/{serverId}/snapshots` | `GET` | [`netcup_scp_server_snapshot`](../list-resources/scp_server_snapshot.md) | List resource | Snapshots of one server. |
+| `/api/v1/servers/{serverId}/interfaces` | `GET` | [`netcup_scp_server_interface_firewall`](../list-resources/scp_server_interface_firewall.md) | List resource | One firewall configuration per interface. |
+| `/api/v1/users/{userId}/firewall-policies` | `GET` | [`netcup_scp_user_firewall_policy`](../list-resources/scp_user_firewall_policy.md) | List resource | Filter `q`. |
+| `/api/v1/users/{userId}/ssh-keys` | `GET` | [`netcup_scp_user_ssh_key`](../list-resources/scp_user_ssh_key.md) | List resource | SSH keys of one user. |
+| `/api/v1/users/{userId}/vlans` | `GET` | [`netcup_scp_user_vlan`](../list-resources/scp_user_vlan.md) | List resource | VLANs of one user. |
+| `/api/v1/users/{userId}/failoverips/v4` | `GET` | [`netcup_scp_failover_ip_v4`](../list-resources/scp_failover_ip_v4.md) | List resource | IPv4 failover IPs of one user. |
+| `/api/v1/users/{userId}/failoverips/v6` | `GET` | [`netcup_scp_failover_ip_v6`](../list-resources/scp_failover_ip_v6.md) | List resource | IPv6 failover IPs of one user. |
 
 ---
 
