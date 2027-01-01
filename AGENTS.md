@@ -52,7 +52,7 @@ Whenever you add, rename, remove, or change a resource, data source, ephemeral r
 - a computed `id` keeps its value during updates, and path parameters use `RequiresReplace`;
 - configurable attributes reach the API, and passwords have a write-only alternative (`<name>_wo` with `<name>_wo_version`);
 - a missing client gives an error instead of a panic, and an object deleted outside Terraform is removed from state and can be destroyed;
-- `README.md` and `templates/guides/api-coverage.md` list every object and every SCP operation.
+- `README.md` and `templates/guides/api-coverage.md` list every object and every SCP and CloudDNS operation.
 
 Fix the object when one fails. Add an exemption only together with the reason the rule does not apply.
 

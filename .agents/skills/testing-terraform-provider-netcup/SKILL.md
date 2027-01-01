@@ -154,7 +154,7 @@ Each resource has at least a `TestAcc<Resource>_basic` test; list them with `gre
 
 - `resource_conformance_test.go` — stable `id`, `RequiresReplace` on path parameters, configurable attributes that never reach the API, write-only alternatives for passwords.
 - `lifecycle_conformance_test.go` — no panic without a configured client; an object that is already gone is removed from state and can be destroyed.
-- `docs_conformance_test.go` — README and API coverage guide list every object and every SCP operation.
+- `docs_conformance_test.go` — README and API coverage guide list every object and every SCP and CloudDNS operation.
 
 Fix the resource when one fails. Add an exemption only together with the reason the rule does not apply.
 
