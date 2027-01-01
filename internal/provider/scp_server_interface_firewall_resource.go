@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -124,12 +125,14 @@ func (r *ScpServerInterfaceFirewallResource) Delete(ctx context.Context, req res
 	}
 
 	empty := scpServerInterfaceFirewallResourceModel{
-		ServerID: data.ServerID,
-		MAC:      data.MAC,
-		Active:   types.BoolValue(false),
+		ServerID:        data.ServerID,
+		MAC:             data.MAC,
+		Active:          types.BoolValue(false),
+		CopiedPolicyIDs: types.ListValueMust(types.Int64Type, []attr.Value{}),
+		UserPolicyIDs:   types.ListValueMust(types.Int64Type, []attr.Value{}),
 	}
 
-	if err := r.saveFirewall(ctx, empty); err != nil {
+	if err := r.saveFirewall(ctx, empty); err != nil && !scpclient.IsNotFound(err) {
 		resp.Diagnostics.AddError("SCP API Error", err.Error())
 	}
 }
@@ -150,6 +153,9 @@ func (r *ScpServerInterfaceFirewallResource) saveFirewall(ctx context.Context, d
 		return errClientNotConfigured
 	}
 
+	if err := r.keepUnsetPolicies(ctx, &data); err != nil {
+		return err
+	}
 	active := true
 	if !data.Active.IsNull() && !data.Active.IsUnknown() {
 		active = data.Active.ValueBool()
@@ -178,6 +184,28 @@ func (r *ScpServerInterfaceFirewallResource) saveFirewall(ctx context.Context, d
 	path := fmt.Sprintf("/api/v1/servers/%d/interfaces/%s/firewall", data.ServerID.ValueInt64(), data.MAC.ValueString())
 	_, err = r.client.Put(ctx, path, body)
 	return err
+}
+
+// keepUnsetPolicies fills policy lists missing from the configuration with the
+// policies currently attached. The endpoint replaces both lists, so sending an
+// empty one for an omitted attribute would silently detach policies.
+func (r *ScpServerInterfaceFirewallResource) keepUnsetPolicies(ctx context.Context, data *scpServerInterfaceFirewallResourceModel) error {
+	copiedUnset := data.CopiedPolicyIDs.IsNull() || data.CopiedPolicyIDs.IsUnknown()
+	userUnset := data.UserPolicyIDs.IsNull() || data.UserPolicyIDs.IsUnknown()
+	if !copiedUnset && !userUnset {
+		return nil
+	}
+	current, err := r.readFirewall(ctx, data.ServerID.ValueInt64(), data.MAC.ValueString())
+	if err != nil {
+		return fmt.Errorf("read attached policies: %w", err)
+	}
+	if copiedUnset {
+		data.CopiedPolicyIDs = current.CopiedPolicyIDs
+	}
+	if userUnset {
+		data.UserPolicyIDs = current.UserPolicyIDs
+	}
+	return nil
 }
 
 func (r *ScpServerInterfaceFirewallResource) readFirewall(ctx context.Context, serverID int64, mac string) (*scpServerInterfaceFirewallResourceModel, error) {
