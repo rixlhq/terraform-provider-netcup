@@ -27,6 +27,7 @@ func NewScpFailoverIpV6Resource() resource.Resource {
 			listSearchResponseAttr: "id",
 			idFromAttr:             attrFailoverIPID,
 			importIDAttrs:          []string{attrUserID, attrFailoverIPID},
+			transformResponse:      liftFailoverServerID,
 		},
 	}
 }
@@ -56,6 +57,9 @@ func failoverIpV6ResourceSchema() schema.Schema {
 			"id": schema.Int64Attribute{
 				MarkdownDescription: "Terraform identifier for this failover IP.",
 				Computed:            true,
+				PlanModifiers: []planmodifier.Int64{
+					int64planmodifier.UseStateForUnknown(),
+				},
 			},
 			"network_prefix": schema.StringAttribute{
 				MarkdownDescription: "The IPv6 network prefix.",

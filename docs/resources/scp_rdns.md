@@ -25,7 +25,7 @@ resource "netcup_scp_rdns" "example" {
 
 ### Required
 
-- `ip` (String) The IPv4 or IPv6 address whose rDNS entry is managed.
+- `ip` (String) The IPv4 or IPv6 address whose rDNS entry is managed. Changing it replaces the entry.
 - `ip_version` (String) IP version. Must be ipv4 or ipv6.
 - `rdns` (String) Reverse DNS hostname.
 

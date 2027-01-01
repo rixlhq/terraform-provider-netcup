@@ -59,6 +59,9 @@ func userVlanResourceSchema() schema.Schema {
 			"id": schema.Int64Attribute{
 				MarkdownDescription: "Terraform identifier for this VLAN.",
 				Computed:            true,
+				PlanModifiers: []planmodifier.Int64{
+					int64planmodifier.UseStateForUnknown(),
+				},
 			},
 		},
 	}

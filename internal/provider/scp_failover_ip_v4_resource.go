@@ -27,6 +27,7 @@ func NewScpFailoverIpV4Resource() resource.Resource {
 			listSearchResponseAttr: "id",
 			idFromAttr:             attrFailoverIPID,
 			importIDAttrs:          []string{attrUserID, attrFailoverIPID},
+			transformResponse:      liftFailoverServerID,
 		},
 	}
 }
@@ -56,6 +57,9 @@ func failoverIpV4ResourceSchema() schema.Schema {
 			"id": schema.Int64Attribute{
 				MarkdownDescription: "Terraform identifier for this failover IP.",
 				Computed:            true,
+				PlanModifiers: []planmodifier.Int64{
+					int64planmodifier.UseStateForUnknown(),
+				},
 			},
 			"ip": schema.StringAttribute{
 				MarkdownDescription: "The IPv4 address.",

@@ -94,7 +94,7 @@ func (r *scpCrudResource) buildPath(v tftypes.Value, template string) (string, e
 	return path, nil
 }
 
-func (r *scpCrudResource) buildBody(ctx context.Context, v tftypes.Value) ([]byte, error) {
+func (r *scpCrudResource) buildBody(ctx context.Context, change resourceChange) ([]byte, error) {
 	// Only bodyExclude is removed from the request body. Path parameters that
 	// also belong in the body (e.g. "ip" for rDNS) must not be excluded by
 	// default; they can be listed explicitly here when needed.
@@ -103,7 +103,7 @@ func (r *scpCrudResource) buildBody(ctx context.Context, v tftypes.Value) ([]byt
 		exclude[scpcommon.SnakeToCamel(attr)] = true
 	}
 
-	converted, err := scpcommon.TfValueToJSON(ctx, v)
+	converted, err := scpcommon.TfValueToJSON(ctx, change.plan)
 	if err != nil {
 		return nil, err
 	}
@@ -117,6 +117,9 @@ func (r *scpCrudResource) buildBody(ctx context.Context, v tftypes.Value) ([]byt
 		}
 	}
 
+	if r.spec.amendBody != nil {
+		r.spec.amendBody(change, bodyMap)
+	}
 	if len(bodyMap) == 0 {
 		return nil, nil
 	}
