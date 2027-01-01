@@ -1,5 +1,36 @@
 # Changelog
 
+## [3.1.0](https://github.com/rixlhq/terraform-provider-netcup/compare/v3.0.0...v3.1.0) (2027-01-01)
+
+
+### Features
+
+* **clouddns:** add domain and record type data sources ([ff92771](https://github.com/rixlhq/terraform-provider-netcup/commit/ff92771104432e7d7f88c0924c39aa89ad294f54))
+* **clouddns:** add netcup_clouddns_acme_challenge resource ([173312b](https://github.com/rixlhq/terraform-provider-netcup/commit/173312bebdff3c69d9691aeab11f46876a993a1c))
+* **provider:** add list resources for bulk import ([6aa075c](https://github.com/rixlhq/terraform-provider-netcup/commit/6aa075c8d1223d054eee6f2eb17e9a313dd0028f))
+* **provider:** support importing by resource identity ([2b0074c](https://github.com/rixlhq/terraform-provider-netcup/commit/2b0074ce958fcc0806088490f327771209887e4d))
+* **scp:** add a native Terraform action for server actions ([985f89d](https://github.com/rixlhq/terraform-provider-netcup/commit/985f89d022c08dc3090c9349ec634146f45cc0b1))
+* **scp:** add write-only body to netcup_scp_server_action ([6168f9f](https://github.com/rixlhq/terraform-provider-netcup/commit/6168f9f58fb4e778846e23fd28a6ea94755bf33b))
+* **scp:** add write-only passwords to netcup_scp_user ([5e9c116](https://github.com/rixlhq/terraform-provider-netcup/commit/5e9c116ab0a78e08f81fc4c3445b021b1cdcfd63))
+* **scp:** make the task timeout configurable and report failure reasons ([8bffdab](https://github.com/rixlhq/terraform-provider-netcup/commit/8bffdab9ad5a3a1c63030527a9d045724af1231b))
+* **scp:** reject unknown server actions while planning ([0cc1c63](https://github.com/rixlhq/terraform-provider-netcup/commit/0cc1c638ac7571baf604f6f57b33626851189a1f))
+* **tools:** detect CloudDNS OpenAPI drift ([f98f779](https://github.com/rixlhq/terraform-provider-netcup/commit/f98f7795df5acf2aabcb53930b5e4b281e45a3e3))
+
+
+### Bug Fixes
+
+* **clouddns:** allow ACME challenge scopes with several labels ([53ca527](https://github.com/rixlhq/terraform-provider-netcup/commit/53ca5279ee1066c82feaf777b7c0251bd5eafa1e))
+* **clouddns:** handle records of a domain that no longer exists ([499851d](https://github.com/rixlhq/terraform-provider-netcup/commit/499851d27a3860404ab871fa5533f3aa890bd497))
+* **clouddns:** retry reads and serialize record changes per domain ([1969743](https://github.com/rixlhq/terraform-provider-netcup/commit/1969743d0101c05ec3ff9814f58cedd1fafaac5b))
+* **provider:** explain provider settings that are unknown during planning ([333d052](https://github.com/rixlhq/terraform-provider-netcup/commit/333d052d357730a71904a86bc8f1a6a23697c899))
+* **scp:** detect changes made outside Terraform ([d5a811d](https://github.com/rixlhq/terraform-provider-netcup/commit/d5a811d0c63b3b429b7f8f8c255739cfb5e6b837))
+* **scp:** do not mark public SSH keys as sensitive ([9fd6afa](https://github.com/rixlhq/terraform-provider-netcup/commit/9fd6afa6d7d77e18ef59c3d7a4a412bd2e1f8889))
+* **scp:** do not plan to replace an imported snapshot ([eac611f](https://github.com/rixlhq/terraform-provider-netcup/commit/eac611fe54846afa21655b5508f15e4a7a62d77f))
+* **scp:** keep attached firewall policies when they are not configured ([3096459](https://github.com/rixlhq/terraform-provider-netcup/commit/3096459607193cd38d39a796f8516f786e597440))
+* **scp:** read the server power state as ON, OFF, or SUSPENDED ([2beeb4e](https://github.com/rixlhq/terraform-provider-netcup/commit/2beeb4e067d06404bff2468fd4e969f2b3dd9e22))
+* **scp:** return an error instead of panicking without SCP credentials ([8b7178b](https://github.com/rixlhq/terraform-provider-netcup/commit/8b7178b9d49fac471320192bb278166f25b25c3c))
+* **scp:** tolerate sparse server interface responses ([37081fb](https://github.com/rixlhq/terraform-provider-netcup/commit/37081fb2ddd24d5246b108b9cb79433fef62670d))
+
 ## [3.0.0](https://github.com/rixlhq/terraform-provider-netcup/compare/v2.4.0...v3.0.0) (2026-12-26)
 
 
