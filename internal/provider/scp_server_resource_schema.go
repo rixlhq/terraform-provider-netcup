@@ -100,7 +100,7 @@ var scpServerResourceSchema = schema.Schema{
 			Computed:    true,
 			Description: "Power state of the server (ON, OFF, SUSPENDED).",
 			Validators: []validator.String{
-				stringvalidator.OneOf("ON", "OFF", "SUSPENDED"),
+				stringvalidator.OneOf(serverStateOn, serverStateOff, serverStateSuspended),
 			},
 		},
 		"name": schema.StringAttribute{

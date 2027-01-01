@@ -233,6 +233,9 @@ func flattenServerJSON(serverID int64, v any) (map[string]any, error) {
 				flat[key] = val
 			}
 		}
+		if power, ok := serverPowerStates[fmt.Sprint(live["state"])]; ok {
+			flat["state"] = power
+		}
 		sockets, hasSockets := live["sockets"]
 		cores, hasCores := live["coresPerSocket"]
 		if hasSockets && hasCores {

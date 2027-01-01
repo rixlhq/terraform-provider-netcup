@@ -8,6 +8,18 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
+// serverPowerStates maps the live states that the API reports to the states
+// that it accepts. Other live states are transient and stay as they are.
+var serverPowerStates = map[string]string{
+	"RUNNING":     serverStateOn,
+	"BLOCKED":     serverStateOn,
+	"SHUTOFF":     serverStateOff,
+	"SHUTDOWN":    serverStateOff,
+	"CRASHED":     serverStateOff,
+	"PAUSED":      serverStateSuspended,
+	"PMSUSPENDED": serverStateSuspended,
+}
+
 func buildServerPatches(plan, state ScpServerResourceModel) [][]byte {
 	var patches [][]byte
 
@@ -21,7 +33,7 @@ func buildServerPatches(plan, state ScpServerResourceModel) [][]byte {
 	patches = appendCpuTopologyPatch(patches, plan.CpuTopology, state.CpuTopology)
 	patches = appendStringPatch(patches, plan.BackupTime, state.BackupTime, "backupTime")
 	// SCP only permits patching vsock while the server is powered off.
-	turningOff := stringChanged(plan.State, state.State) && plan.State.ValueString() == "OFF"
+	turningOff := stringChanged(plan.State, state.State) && plan.State.ValueString() == serverStateOff
 	if turningOff {
 		patches = appendStringPatch(patches, plan.State, state.State, "state")
 	}
