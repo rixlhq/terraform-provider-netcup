@@ -12,6 +12,10 @@ Triggers one-off actions against an existing netcup SCP virtual server, such as 
 
 This is a one-off action resource: destroying it only removes it from Terraform state and does not execute a corresponding API call. To re-run an action on subsequent applies, change a value in `triggers` (changing `server_id`, `action`, or `triggers` forces replacement and re-executes the action; changing `arguments` or `body` also re-executes the action in place).
 
+## Request Bodies With Secrets
+
+`body` is marked sensitive, which hides it from plan output, but it is still stored in Terraform state. For bodies that contain secrets, such as the `additionalUserPassword` of `image_setup`, use the write-only `body_wo` (Terraform / OpenTofu >= 1.11). Terraform does not keep `body_wo`, so it cannot notice when the value changes: **changing `body_wo` alone does not run the action again**. Change a value in `triggers` to do that. Replacing an existing `body` with `body_wo` removes `body`, which runs the action once more.
+
 ## Example Usage
 
 ```terraform
@@ -66,6 +70,31 @@ resource "netcup_scp_server_action" "image_setup" {
   })
 }
 
+variable "additional_user_password" {
+  type      = string
+  sensitive = true
+  ephemeral = true
+}
+
+# A body that contains a password: body_wo is never stored in state
+# (Terraform / OpenTofu >= 1.11).
+resource "netcup_scp_server_action" "image_setup_with_user" {
+  server_id = 12345
+  action    = "image_setup"
+
+  body_wo = jsonencode({
+    imageFlavourId         = 123
+    diskName               = "sda"
+    additionalUserUsername = "admin"
+    additionalUserPassword = var.additional_user_password
+  })
+
+  # Changing body_wo alone does not run the action again; bump this instead.
+  triggers = {
+    body_version = "1"
+  }
+}
+
 # Install a previously uploaded custom image.
 resource "netcup_scp_server_action" "user_image_setup" {
   server_id = 12345
@@ -100,18 +129,18 @@ resource "netcup_scp_server_action" "iso_attach" {
 | Power | `suspend` | `PATCH /api/v1/servers/{server_id}` | Sends `{"state": "SUSPENDED"}`; optional `arguments.state_option` query parameter |
 | Rescue | `rescue_activate` | `POST /api/v1/servers/{server_id}/rescuesystem` | None |
 | Rescue | `rescue_deactivate` | `DELETE /api/v1/servers/{server_id}/rescuesystem` | None |
-| ISO | `iso_attach` | `POST /api/v1/servers/{server_id}/iso` | JSON `body` required |
+| ISO | `iso_attach` | `POST /api/v1/servers/{server_id}/iso` | JSON `body` or `body_wo` required |
 | ISO | `iso_detach` | `DELETE /api/v1/servers/{server_id}/iso` | None |
-| Snapshot | `snapshot_create` | `POST /api/v1/servers/{server_id}/snapshots` | JSON `body` required |
+| Snapshot | `snapshot_create` | `POST /api/v1/servers/{server_id}/snapshots` | JSON `body` or `body_wo` required |
 | Snapshot | `snapshot_revert` | `POST /api/v1/servers/{server_id}/snapshots/{snapshot_name}/revert` | `arguments.snapshot_name` required |
 | Snapshot | `snapshot_export` | `POST /api/v1/servers/{server_id}/snapshots/{snapshot_name}/export` | `arguments.snapshot_name` required |
 | Snapshot | `snapshot_delete` | `DELETE /api/v1/servers/{server_id}/snapshots/{snapshot_name}` | `arguments.snapshot_name` required |
-| Snapshot | `snapshot_dryrun` | `POST /api/v1/servers/{server_id}/snapshots:dryrun` | JSON `body` required |
+| Snapshot | `snapshot_dryrun` | `POST /api/v1/servers/{server_id}/snapshots:dryrun` | JSON `body` or `body_wo` required |
 | Disk & Storage | `disk_format` | `POST /api/v1/servers/{server_id}/disks/{disk_name}:format` | `arguments.disk_name` required |
-| Disk & Storage | `disk_driver_update` | `PATCH /api/v1/servers/{server_id}/disks` | `arguments.driver` (or raw driver string in `body`, not JSON) required |
-| Disk & Storage | `storage_optimize` | `POST /api/v1/servers/{server_id}/storageoptimization` | Optional JSON `body` (defaults to `{}`) |
-| Image Setup | `image_setup` | `POST /api/v1/servers/{server_id}/image` | JSON `body` required |
-| Image Setup | `user_image_setup` | `POST /api/v1/servers/{server_id}/user-image` | JSON `body` required |
+| Disk & Storage | `disk_driver_update` | `PATCH /api/v1/servers/{server_id}/disks` | `arguments.driver` (or raw driver string in `body` / `body_wo`, not JSON) required |
+| Disk & Storage | `storage_optimize` | `POST /api/v1/servers/{server_id}/storageoptimization` | Optional JSON `body` or `body_wo` (defaults to `{}`) |
+| Image Setup | `image_setup` | `POST /api/v1/servers/{server_id}/image` | JSON `body` or `body_wo` required |
+| Image Setup | `user_image_setup` | `POST /api/v1/servers/{server_id}/user-image` | JSON `body` or `body_wo` required |
 | Firewall | `firewall_reapply` | `POST /api/v1/servers/{server_id}/interfaces/{mac}/firewall:reapply` | `arguments.mac` required |
 | Firewall | `firewall_restore` | `POST /api/v1/servers/{server_id}/interfaces/{mac}/firewall:restore-copied-policies` | `arguments.mac` required |
 
@@ -125,8 +154,11 @@ resource "netcup_scp_server_action" "iso_attach" {
 
 ### Optional
 
+> **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
+
 - `arguments` (Map of String) String arguments used to build the request path or query, e.g. snapshot_name, disk_name, mac, state_option, driver.
-- `body` (String) JSON request body for actions that require one (snapshot_create, image_setup, iso_attach, etc.).
+- `body` (String, Sensitive) JSON request body for actions that require one (`snapshot_create`, `image_setup`, `iso_attach`, etc.). Stored in Terraform state; use `body_wo` for bodies that contain secrets.
+- `body_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Write-only alternative to `body` that is never stored in Terraform state (Terraform / OpenTofu >= 1.11). Changing only `body_wo` does not run the action again; change a value in `triggers` to do that.
 - `triggers` (Map of String) Map of values that, when changed, force the action to run again.
 
 ### Read-Only

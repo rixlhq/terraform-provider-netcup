@@ -49,6 +49,31 @@ resource "netcup_scp_server_action" "image_setup" {
   })
 }
 
+variable "additional_user_password" {
+  type      = string
+  sensitive = true
+  ephemeral = true
+}
+
+# A body that contains a password: body_wo is never stored in state
+# (Terraform / OpenTofu >= 1.11).
+resource "netcup_scp_server_action" "image_setup_with_user" {
+  server_id = 12345
+  action    = "image_setup"
+
+  body_wo = jsonencode({
+    imageFlavourId         = 123
+    diskName               = "sda"
+    additionalUserUsername = "admin"
+    additionalUserPassword = var.additional_user_password
+  })
+
+  # Changing body_wo alone does not run the action again; bump this instead.
+  triggers = {
+    body_version = "1"
+  }
+}
+
 # Install a previously uploaded custom image.
 resource "netcup_scp_server_action" "user_image_setup" {
   server_id = 12345
