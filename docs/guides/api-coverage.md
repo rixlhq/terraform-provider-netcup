@@ -157,7 +157,7 @@ Asynchronous operations returning HTTP `202 Accepted` with a task payload are au
 
 ### `netcup_scp_server_action`
 
-All actions supported by [`netcup_scp_server_action`](../resources/scp_server_action.md):
+All actions supported by [`netcup_scp_server_action`](../resources/scp_server_action.md). Wherever a `body` is listed, the write-only `body_wo` can be used instead:
 
 | `action` Value | Method | Endpoint | Required `arguments` / `body` |
 | :--- | :--- | :--- | :--- |

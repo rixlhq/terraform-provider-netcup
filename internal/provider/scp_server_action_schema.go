@@ -1,12 +1,20 @@
 package provider
 
 import (
+	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/mapplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+)
+
+const (
+	attrBody   = "body"
+	attrBodyWO = "body_wo"
 )
 
 var scpServerActionSchema = schema.Schema{
@@ -31,9 +39,19 @@ var scpServerActionSchema = schema.Schema{
 			ElementType: types.StringType,
 			Description: "String arguments used to build the request path or query, e.g. snapshot_name, disk_name, mac, state_option, driver.",
 		},
-		"body": schema.StringAttribute{
-			Optional:    true,
-			Description: "JSON request body for actions that require one (snapshot_create, image_setup, iso_attach, etc.).",
+		attrBody: schema.StringAttribute{
+			Optional:            true,
+			Sensitive:           true,
+			MarkdownDescription: "JSON request body for actions that require one (`snapshot_create`, `image_setup`, `iso_attach`, etc.). Stored in Terraform state; use `body_wo` for bodies that contain secrets.",
+		},
+		attrBodyWO: schema.StringAttribute{
+			Optional:            true,
+			Sensitive:           true,
+			WriteOnly:           true,
+			MarkdownDescription: "Write-only alternative to `body` that is never stored in Terraform state (Terraform / OpenTofu >= 1.11). Changing only `body_wo` does not run the action again; change a value in `triggers` to do that.",
+			Validators: []validator.String{
+				stringvalidator.ConflictsWith(path.MatchRoot(attrBody)),
+			},
 		},
 		"triggers": schema.MapAttribute{
 			Optional:    true,

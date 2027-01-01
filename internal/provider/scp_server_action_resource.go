@@ -6,7 +6,10 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/rixlhq/terraform-provider-netcup/internal/providerdata"
 	"github.com/rixlhq/terraform-provider-netcup/internal/scpclient"
@@ -30,6 +33,7 @@ type ScpServerActionResourceModel struct {
 	Action    types.String `tfsdk:"action"`
 	Arguments types.Map    `tfsdk:"arguments"`
 	Body      types.String `tfsdk:"body"`
+	BodyWo    types.String `tfsdk:"body_wo"`
 	Triggers  types.Map    `tfsdk:"triggers"`
 	Id        types.String `tfsdk:"id"`
 }
@@ -55,18 +59,7 @@ func (r *ScpServerActionResource) Configure(ctx context.Context, req resource.Co
 }
 
 func (r *ScpServerActionResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
-	var data ScpServerActionResourceModel
-	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	if err := r.execute(ctx, &data); err != nil {
-		resp.Diagnostics.AddError("SCP Action Failed", err.Error())
-		return
-	}
-
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	resp.Diagnostics.Append(r.run(ctx, req.Plan, req.Config, &resp.State)...)
 }
 
 func (r *ScpServerActionResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
@@ -79,25 +72,38 @@ func (r *ScpServerActionResource) Read(ctx context.Context, req resource.ReadReq
 }
 
 func (r *ScpServerActionResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
-	var data ScpServerActionResourceModel
-	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	if err := r.execute(ctx, &data); err != nil {
-		resp.Diagnostics.AddError("SCP Action Failed", err.Error())
-		return
-	}
-
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	resp.Diagnostics.Append(r.run(ctx, req.Plan, req.Config, &resp.State)...)
 }
 
 func (r *ScpServerActionResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
 	// Action resources do not have a corresponding delete API call.
 }
 
-func (r *ScpServerActionResource) execute(ctx context.Context, data *ScpServerActionResourceModel) error {
+// run executes the planned action and saves it to state. The write-only body is
+// only present in the configuration, never in the plan.
+func (r *ScpServerActionResource) run(ctx context.Context, plan tfsdk.Plan, config tfsdk.Config, state *tfsdk.State) diag.Diagnostics {
+	var data ScpServerActionResourceModel
+	var bodyWO types.String
+	diags := plan.Get(ctx, &data)
+	diags.Append(config.GetAttribute(ctx, path.Root(attrBodyWO), &bodyWO)...)
+	if diags.HasError() {
+		return diags
+	}
+
+	body := data.Body
+	if !bodyWO.IsNull() {
+		body = bodyWO
+	}
+	if err := r.execute(ctx, &data, body.ValueString()); err != nil {
+		diags.AddError("SCP Action Failed", err.Error())
+		return diags
+	}
+
+	diags.Append(state.Set(ctx, &data)...)
+	return diags
+}
+
+func (r *ScpServerActionResource) execute(ctx context.Context, data *ScpServerActionResourceModel, rawBody string) error {
 	if r.client == nil {
 		return errors.New("configure the provider with scp_access_token or scp_refresh_token to use this resource")
 	}
@@ -110,7 +116,7 @@ func (r *ScpServerActionResource) execute(ctx context.Context, data *ScpServerAc
 		return fmt.Errorf("unsupported action %q", data.Action.ValueString())
 	}
 
-	body, err := spec.bodyBuilder(args, data.Body.ValueString())
+	body, err := spec.bodyBuilder(args, rawBody)
 	if err != nil {
 		return err
 	}

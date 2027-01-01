@@ -36,6 +36,13 @@ var nonSensitiveAllowlist = map[string]string{
 	"ephemeral.netcup_scp_access_token.token_type": "OAuth2 token type (e.g. Bearer)",
 }
 
+// sensitiveRequiredPaths lists attributes that can hold secrets although their
+// names match none of the patterns.
+var sensitiveRequiredPaths = map[string]bool{
+	"resource.netcup_scp_server_action.body":    true,
+	"resource.netcup_scp_server_action.body_wo": true,
+}
+
 func TestAllSchemasSensitiveAttributes(t *testing.T) {
 	t.Parallel()
 
@@ -137,6 +144,9 @@ func checkEphemeralAttrsSensitive(t *testing.T, prefix string, attrs map[string]
 func shouldBeSensitive(fullPath, attrName string) bool {
 	if _, allowed := nonSensitiveAllowlist[fullPath]; allowed {
 		return false
+	}
+	if sensitiveRequiredPaths[fullPath] {
+		return true
 	}
 	lower := strings.ToLower(attrName)
 	for _, pat := range []string{"password", "token", "secret", "api_key", "presigned_url", "headers"} {
