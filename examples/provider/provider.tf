@@ -2,7 +2,7 @@ terraform {
   required_providers {
     netcup = {
       source  = "rixlhq/netcup"
-      version = "~> 2.0"
+      version = "~> 3.0"
     }
   }
 }
