@@ -75,6 +75,7 @@ func (r *ScpServerResource) Configure(ctx context.Context, req resource.Configur
 }
 
 func (r *ScpServerResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+	defer saveIdentity(ctx, resp.Identity, &resp.State, &resp.Diagnostics)
 	var plan, config ScpServerResourceModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
 	resp.Diagnostics.Append(req.Config.Get(ctx, &config)...)
@@ -115,6 +116,7 @@ func (r *ScpServerResource) Create(ctx context.Context, req resource.CreateReque
 }
 
 func (r *ScpServerResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
+	defer saveIdentity(ctx, resp.Identity, &resp.State, &resp.Diagnostics)
 	var state ScpServerResourceModel
 	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
 	if resp.Diagnostics.HasError() {
@@ -135,6 +137,7 @@ func (r *ScpServerResource) Read(ctx context.Context, req resource.ReadRequest, 
 }
 
 func (r *ScpServerResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+	defer saveIdentity(ctx, resp.Identity, &resp.State, &resp.Diagnostics)
 	var plan, state, config ScpServerResourceModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
 	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
@@ -163,13 +166,19 @@ func (r *ScpServerResource) Delete(ctx context.Context, req resource.DeleteReque
 }
 
 func (r *ScpServerResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
-	id, err := strconv.ParseInt(req.ID, 10, 64)
+	defer saveIdentity(ctx, resp.Identity, &resp.State, &resp.Diagnostics)
+	id, err := importID(req, serverIdentity)
+	if err != nil {
+		resp.Diagnostics.AddError("Invalid Import Identity", err.Error())
+		return
+	}
+	serverID, err := strconv.ParseInt(id, 10, 64)
 	if err != nil {
 		resp.Diagnostics.AddError("Invalid Import ID", fmt.Sprintf("server_id must be an integer: %s", err))
 		return
 	}
 
-	tfVal, err := r.readServer(ctx, id)
+	tfVal, err := r.readServer(ctx, serverID)
 	if err != nil {
 		resp.Diagnostics.AddError("Read Error", err.Error())
 		return

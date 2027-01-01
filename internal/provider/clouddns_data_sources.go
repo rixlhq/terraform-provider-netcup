@@ -63,7 +63,7 @@ func (d *cloudDNSDataSource) Schema(_ context.Context, _ datasource.SchemaReques
 		return
 	}
 	resp.Schema = schema.Schema{MarkdownDescription: "Reads records from the active netcup CloudDNS revision. Does not create or commit revisions. Requires clouddns_api_key.", Attributes: map[string]schema.Attribute{
-		"domain_id": schema.Int64Attribute{Required: true, Description: "Domain ID from netcup_clouddns_domains.", Validators: []validator.Int64{int64validator.AtLeast(1)}},
+		attrDomainID: schema.Int64Attribute{Required: true, Description: "Domain ID from netcup_clouddns_domains.", Validators: []validator.Int64{int64validator.AtLeast(1)}},
 		"records": schema.ListNestedAttribute{Computed: true, NestedObject: schema.NestedAttributeObject{Attributes: map[string]schema.Attribute{
 			"identifier": schema.StringAttribute{Computed: true, Description: "Record identifier in this revision."},
 			"name":       schema.StringAttribute{Computed: true, Description: "Record name relative to the zone."},

@@ -40,6 +40,7 @@ func (r *cloudDNSACMEChallengeResource) Configure(_ context.Context, req resourc
 }
 
 func (r *cloudDNSACMEChallengeResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+	defer saveIdentity(ctx, resp.Identity, &resp.State, &resp.Diagnostics)
 	var data cloudDNSACMEChallengeModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
 	if resp.Diagnostics.HasError() {
@@ -69,6 +70,7 @@ func (r *cloudDNSACMEChallengeResource) Create(ctx context.Context, req resource
 }
 
 func (r *cloudDNSACMEChallengeResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
+	defer saveIdentity(ctx, resp.Identity, &resp.State, &resp.Diagnostics)
 	var data cloudDNSACMEChallengeModel
 	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
 	if resp.Diagnostics.HasError() {
@@ -110,10 +112,16 @@ func (r *cloudDNSACMEChallengeResource) Delete(ctx context.Context, req resource
 }
 
 func (r *cloudDNSACMEChallengeResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
-	parts := strings.Split(req.ID, "/")
+	defer saveIdentity(ctx, resp.Identity, &resp.State, &resp.Diagnostics)
+	id, err := importID(req, acmeChallengeIdentity)
+	if err != nil {
+		resp.Diagnostics.AddError("Invalid Import Identity", err.Error())
+		return
+	}
+	parts := strings.Split(id, "/")
 	if len(parts) == 3 && acmeScopePattern.MatchString(parts[1]) && acmeValuePattern.MatchString(parts[2]) {
 		if domainID, err := strconv.ParseInt(parts[0], 10, 64); err == nil && domainID > 0 {
-			data := cloudDNSACMEChallengeModel{ID: types.StringValue(req.ID), DomainID: types.Int64Value(domainID), Scope: types.StringValue(parts[1]), Value: types.StringValue(parts[2])}
+			data := cloudDNSACMEChallengeModel{ID: types.StringValue(id), DomainID: types.Int64Value(domainID), Scope: types.StringValue(parts[1]), Value: types.StringValue(parts[2])}
 			resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 			return
 		}

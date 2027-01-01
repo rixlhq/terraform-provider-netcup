@@ -84,7 +84,7 @@ func (r *scpCrudResource) buildPath(v tftypes.Value, template string) (string, e
 		if !ok {
 			return "", fmt.Errorf("missing path parameter %q", attr)
 		}
-		str, err := r.valueAsString(val)
+		str, err := primitiveString(val)
 		if err != nil {
 			return "", fmt.Errorf("path parameter %q: %w", attr, err)
 		}
@@ -135,7 +135,7 @@ func (r *scpCrudResource) valueAsStringByAttr(v tftypes.Value, attr string) (str
 	if !ok {
 		return "", fmt.Errorf("missing attribute %q", attr)
 	}
-	return r.valueAsString(val)
+	return primitiveString(val)
 }
 
 func jsonValueAsString(v any) string {

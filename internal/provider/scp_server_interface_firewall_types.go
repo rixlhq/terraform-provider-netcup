@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
@@ -148,8 +149,12 @@ func splitImportID(s string, n int) []string {
 	return parts
 }
 
-// parseServerMACImportID parses an import ID of the form 'server_id/mac'.
-func parseServerMACImportID(id string) (int64, string, error) {
+// parseServerMACImport reads the identity or an import ID of the form 'server_id/mac'.
+func parseServerMACImport(req resource.ImportStateRequest) (int64, string, error) {
+	id, err := importID(req, serverInterfaceIdentity)
+	if err != nil {
+		return 0, "", err
+	}
 	parts := splitImportID(id, 2)
 	if len(parts) != 2 || parts[1] == "" {
 		return 0, "", fmt.Errorf("expected 'server_id/mac', got %q", id)

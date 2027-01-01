@@ -30,6 +30,8 @@ func NewCloudDNSRecordResource() resource.Resource { return &cloudDNSRecordResou
 
 func (r *cloudDNSRecordResource) Metadata(_ context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
 	resp.TypeName = req.ProviderTypeName + "_clouddns_record"
+	// The identity contains the record content, which an update can change.
+	resp.ResourceBehavior.MutableIdentity = true
 }
 
 func (r *cloudDNSRecordResource) Configure(_ context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {

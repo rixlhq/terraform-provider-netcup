@@ -6,6 +6,7 @@ const (
 )
 
 const (
+	attrDomainID     = "domain_id"
 	attrFailoverIPID = "failover_ip_id"
 	attrServerID     = "server_id"
 	attrUserID       = "user_id"

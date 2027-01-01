@@ -3,6 +3,8 @@ package provider
 
 import (
 	"testing"
+
+	"github.com/hashicorp/terraform-plugin-framework/resource"
 )
 
 func TestParseServerMACImportID(t *testing.T) {
@@ -26,18 +28,18 @@ func TestParseServerMACImportID(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			serverID, mac, err := parseServerMACImportID(tt.id)
+			serverID, mac, err := parseServerMACImport(resource.ImportStateRequest{ID: tt.id})
 			if tt.wantError {
 				if err == nil {
-					t.Errorf("parseServerMACImportID(%q): expected error, got (%d, %q)", tt.id, serverID, mac)
+					t.Errorf("parseServerMACImport(%q): expected error, got (%d, %q)", tt.id, serverID, mac)
 				}
 				return
 			}
 			if err != nil {
-				t.Fatalf("parseServerMACImportID(%q): unexpected error: %v", tt.id, err)
+				t.Fatalf("parseServerMACImport(%q): unexpected error: %v", tt.id, err)
 			}
 			if serverID != tt.wantID || mac != tt.wantMAC {
-				t.Errorf("parseServerMACImportID(%q) = (%d, %q), want (%d, %q)", tt.id, serverID, mac, tt.wantID, tt.wantMAC)
+				t.Errorf("parseServerMACImport(%q) = (%d, %q), want (%d, %q)", tt.id, serverID, mac, tt.wantID, tt.wantMAC)
 			}
 		})
 	}
