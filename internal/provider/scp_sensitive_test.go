@@ -22,7 +22,9 @@ var nonSensitiveAllowlist = map[string]string{
 	"resource.netcup_scp_user.passwordless_mode": "boolean mode flag",
 	"data.netcup_scp_user.passwordless_mode":     "boolean mode flag",
 	// Write-only trigger counter, not the password value.
-	"resource.netcup_scp_server.root_password_wo_version": "write-only version counter",
+	"resource.netcup_scp_server.root_password_wo_version":          "write-only version counter",
+	"resource.netcup_scp_user.password_wo_version":                 "write-only version counter",
+	"resource.netcup_scp_user.soap_webservice_password_wo_version": "write-only version counter",
 	// Duration in hours, not the presigned URL itself.
 	"resource.netcup_scp_server_snapshot.download_infos.presigned_url_validity_duration_in_hours": "validity duration in hours",
 	"data.netcup_scp_server_snapshot.download_infos.presigned_url_validity_duration_in_hours":     "validity duration in hours",

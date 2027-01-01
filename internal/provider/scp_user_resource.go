@@ -6,7 +6,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 )
 
@@ -23,6 +22,9 @@ var scpUserResourceSchema = schema.Schema{
 		"id": schema.Int64Attribute{
 			MarkdownDescription: "User ID echoed from the API.",
 			Computed:            true,
+			PlanModifiers: []planmodifier.Int64{
+				int64planmodifier.UseStateForUnknown(),
+			},
 		},
 		"username": schema.StringAttribute{
 			MarkdownDescription: "Username of the account.",
@@ -41,8 +43,7 @@ var scpUserResourceSchema = schema.Schema{
 			Computed:            true,
 		},
 		"company": schema.StringAttribute{
-			MarkdownDescription: "Company name.",
-			Optional:            true,
+			MarkdownDescription: "Company name. Read-only because the SCP API does not accept changes to it.",
 			Computed:            true,
 		},
 		"language": schema.StringAttribute{
@@ -77,50 +78,32 @@ var scpUserResourceSchema = schema.Schema{
 				scpMaxLenValidator(),
 			},
 		},
-		"password": schema.StringAttribute{
-			MarkdownDescription: "New password for the account.",
-			Optional:            true,
-			Sensitive:           true,
-			PlanModifiers: []planmodifier.String{
-				stringplanmodifier.RequiresReplace(),
-			},
-			Validators: []validator.String{
-				scpMaxLenValidator(),
-			},
-		},
-		"old_password": schema.StringAttribute{
-			MarkdownDescription: "Old password, required when changing the password.",
-			Optional:            true,
-			Sensitive:           true,
-			PlanModifiers: []planmodifier.String{
-				stringplanmodifier.RequiresReplace(),
-			},
-			Validators: []validator.String{
-				scpMaxLenValidator(),
-			},
-		},
-		"soap_webservice_password": schema.StringAttribute{
-			MarkdownDescription: "Password for the SOAP web service.",
-			Optional:            true,
-			Sensitive:           true,
-			Validators: []validator.String{
-				scpMaxLenValidator(),
-			},
-		},
+		attrPassword:              userPasswordAttr("New password for the account. Sent only when the value changes.", attrPasswordWO),
+		attrOldPassword:           userPasswordAttr("Current password, required by the API when changing `password`.", attrOldPasswordWO),
+		attrSoapPassword:          userPasswordAttr("Password for the SOAP web service. Sent only when the value changes.", attrSoapPasswordWO),
+		attrPasswordWO:            userWriteOnlyPasswordAttr("New password for the account.", attrPassword, attrPasswordWOVersion),
+		attrOldPasswordWO:         userWriteOnlyPasswordAttr("Current password, required by the API when changing `password_wo`.", attrOldPassword, attrPasswordWO),
+		attrPasswordWOVersion:     userPasswordVersionAttr(attrPasswordWO),
+		attrSoapPasswordWO:        userWriteOnlyPasswordAttr("Password for the SOAP web service.", attrSoapPassword, attrSoapPasswordWOVersion),
+		attrSoapPasswordWOVersion: userPasswordVersionAttr(attrSoapPasswordWO),
 	},
 }
 
 var scpUserResourceSpec = scpCrudResourceSpec{
-	typeName:      "scp_user",
-	createPath:    "/api/v1/users/{user_id}",
-	readPath:      "/api/v1/users/{user_id}",
-	updatePath:    "/api/v1/users/{user_id}",
-	createMethod:  "PUT",
-	readMethod:    "GET",
-	updateMethod:  "PUT",
-	noDelete:      true,
-	pathParams:    []string{attrUserID},
-	bodyExclude:   []string{attrUserID, "id", "username", "firstname", "lastname", "email", "company"},
+	typeName:     "scp_user",
+	createPath:   "/api/v1/users/{user_id}",
+	readPath:     "/api/v1/users/{user_id}",
+	updatePath:   "/api/v1/users/{user_id}",
+	createMethod: "PUT",
+	readMethod:   "GET",
+	updateMethod: "PUT",
+	noDelete:     true,
+	pathParams:   []string{attrUserID},
+	bodyExclude: []string{attrUserID, "id", "username", "firstname", "lastname", "email", "company",
+		// Passwords are added by amendUserPasswords.
+		attrPassword, attrOldPassword, attrSoapPassword,
+		attrPasswordWO, attrOldPasswordWO, attrPasswordWOVersion, attrSoapPasswordWO, attrSoapPasswordWOVersion},
+	amendBody:     amendUserPasswords,
 	importIDAttrs: []string{attrUserID},
 }
 
