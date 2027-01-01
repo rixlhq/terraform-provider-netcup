@@ -19,10 +19,14 @@ type Client struct {
 	key     string
 	baseURL string
 	http    *http.Client
+	backoff time.Duration
 }
 
+// ErrNotConfigured is returned when a request is made without a configured client.
+var ErrNotConfigured = errors.New("missing CloudDNS credentials: configure clouddns_api_key or NETCUP_CLOUDDNS_API_KEY")
+
 // New creates a client. Empty baseURL selects https://api.netcup.com.
-// Redirects are rejected and writes are never automatically retried.
+// Redirects are rejected, reads are retried and writes are never automatically retried.
 func New(key, baseURL string, httpClient *http.Client) (*Client, error) {
 	if strings.TrimSpace(key) == "" {
 		return nil, errors.New("CloudDNS API key is required")
@@ -39,7 +43,7 @@ func New(key, baseURL string, httpClient *http.Client) (*Client, error) {
 		transport = *httpClient
 	}
 	transport.CheckRedirect = func(_ *http.Request, _ []*http.Request) error { return http.ErrUseLastResponse }
-	return &Client{key: key, baseURL: strings.TrimRight(baseURL, "/"), http: &transport}, nil
+	return &Client{key: key, baseURL: strings.TrimRight(baseURL, "/"), http: &transport, backoff: initialBackoff}, nil
 }
 
 type envelope struct {
@@ -74,17 +78,27 @@ func (e *APIError) Error() string {
 }
 
 func (c *Client) request(ctx context.Context, method, path string, body any) (envelope, error) {
+	if c == nil {
+		return envelope{}, ErrNotConfigured
+	}
+	if method == http.MethodGet {
+		return c.getWithRetry(ctx, path)
+	}
 	var encoded []byte
-	var err error
 	if body != nil {
-		encoded, err = json.Marshal(body)
-		if err != nil {
+		var err error
+		if encoded, err = json.Marshal(body); err != nil {
 			return envelope{}, fmt.Errorf("encode CloudDNS request: %w", err)
 		}
 	}
-	req, err := http.NewRequestWithContext(ctx, method, c.baseURL+path, bytes.NewReader(encoded))
+	result, _, err := c.attempt(ctx, method, path, encoded)
+	return result, err
+}
+
+func (c *Client) attempt(ctx context.Context, method, path string, body []byte) (envelope, retryHint, error) {
+	req, err := http.NewRequestWithContext(ctx, method, c.baseURL+path, bytes.NewReader(body))
 	if err != nil {
-		return envelope{}, fmt.Errorf("create CloudDNS request: %w", err)
+		return envelope{}, retryHint{}, fmt.Errorf("create CloudDNS request: %w", err)
 	}
 	req.Header.Set("Authorization", "Bearer "+c.key)
 	req.Header.Set("Accept", "application/json")
@@ -93,23 +107,32 @@ func (c *Client) request(ctx context.Context, method, path string, body any) (en
 	}
 	response, err := c.http.Do(req)
 	if err != nil {
-		return envelope{}, fmt.Errorf("CloudDNS request: %w", err)
+		return envelope{}, retryHint{retry: ctx.Err() == nil}, fmt.Errorf("CloudDNS request: %w", err)
 	}
 	defer func() { _ = response.Body.Close() }()
-	return c.decode(response)
+	data, err := io.ReadAll(io.LimitReader(response.Body, 16<<20))
+	if err != nil {
+		return envelope{}, retryHint{retry: ctx.Err() == nil}, fmt.Errorf("read CloudDNS response (HTTP %d): %w", response.StatusCode, err)
+	}
+	hint := retryHint{retry: response.StatusCode == http.StatusTooManyRequests || response.StatusCode >= http.StatusInternalServerError}
+	if hint.retry {
+		hint.after = parseRetryAfter(response.Header.Get("Retry-After"))
+	}
+	result, err := c.decode(response.StatusCode, data)
+	return result, hint, err
 }
 
-func (c *Client) decode(response *http.Response) (envelope, error) {
+func (c *Client) decode(status int, data []byte) (envelope, error) {
 	var result envelope
-	if err := json.NewDecoder(io.LimitReader(response.Body, 16<<20)).Decode(&result); err != nil {
-		return result, fmt.Errorf("invalid CloudDNS response (HTTP %d)", response.StatusCode)
+	if err := json.NewDecoder(bytes.NewReader(data)).Decode(&result); err != nil {
+		return result, fmt.Errorf("invalid CloudDNS response (HTTP %d)", status)
 	}
-	if response.StatusCode < 200 || response.StatusCode >= 300 || result.Success == nil || !*result.Success {
+	if status < 200 || status >= 300 || result.Success == nil || !*result.Success {
 		messages := make([]Message, len(result.Errors))
 		for i, message := range result.Errors {
 			messages[i] = Message{Code: strings.ReplaceAll(message.Code, c.key, "[redacted]"), Message: strings.ReplaceAll(message.Message, c.key, "[redacted]")}
 		}
-		return result, &APIError{StatusCode: response.StatusCode, Messages: messages}
+		return result, &APIError{StatusCode: status, Messages: messages}
 	}
 	if len(result.Result) == 0 || string(result.Result) == "null" {
 		return result, errors.New("CloudDNS response has no result")
