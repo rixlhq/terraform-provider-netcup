@@ -85,6 +85,10 @@ linters:
       forbid:
         - pattern: ^http\.DefaultClient$
           msg: Use an explicit *http.Client with a timeout (and redirect policy where auth tokens are sent) instead of http.DefaultClient.
+        - pattern: ^stringvalidator\.OneOfCaseInsensitive$
+          msg: The API returns one spelling, so another one in the configuration shows up as a permanent difference. Use stringvalidator.OneOf, or compare with strings.EqualFold when reading and add a nolint comment that says so.
+        - pattern: ^time\.Sleep$
+          msg: time.Sleep ignores cancellation. Use a timer together with ctx.Done() in a select.
     funlen:
       lines: 50
       statements: 50
