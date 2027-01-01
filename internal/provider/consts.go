@@ -12,3 +12,10 @@ const (
 	attrUserID       = "user_id"
 	attrVlanID       = "vlan_id"
 )
+
+// Power states that the SCP API accepts.
+const (
+	serverStateOn        = "ON"
+	serverStateOff       = "OFF"
+	serverStateSuspended = "SUSPENDED"
+)
