@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"strings"
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-log/tflog"
@@ -17,6 +18,31 @@ type taskInfo struct {
 	State   string          `json:"state"`
 	Message string          `json:"message"`
 	Result  json.RawMessage `json:"result"`
+	// ResponseError carries the actual failure reason; Message is often null.
+	ResponseError *struct {
+		Code    string `json:"code"`
+		Message string `json:"message"`
+	} `json:"responseError"`
+}
+
+// failureReason joins the details the API reports for an unsuccessful task.
+func (t taskInfo) failureReason() string {
+	var details []string
+	if t.Message != "" {
+		details = append(details, t.Message)
+	}
+	if e := t.ResponseError; e != nil {
+		if e.Message != "" && e.Message != t.Message {
+			details = append(details, e.Message)
+		}
+		if e.Code != "" {
+			details = append(details, "code "+e.Code)
+		}
+	}
+	if len(details) == 0 {
+		return "no reason reported by the SCP API"
+	}
+	return strings.Join(details, "; ")
 }
 
 func (c *Client) waitForTask(ctx context.Context, body []byte) ([]byte, error) {
@@ -38,7 +64,8 @@ func (c *Client) waitForTask(ctx context.Context, body []byte) ([]byte, error) {
 		return taskResultBytes(info.Result), err
 	}
 
-	ctx, cancel := context.WithTimeout(ctx, taskTimeout)
+	parent := ctx
+	ctx, cancel := context.WithTimeout(parent, c.taskTimeout)
 	defer cancel()
 
 	ticker := time.NewTicker(taskPollInterval)
@@ -47,12 +74,15 @@ func (c *Client) waitForTask(ctx context.Context, body []byte) ([]byte, error) {
 	for {
 		select {
 		case <-ctx.Done():
-			return nil, fmt.Errorf("timeout waiting for task %s", info.UUID)
+			return nil, c.taskWaitError(parent, info.UUID)
 		case <-ticker.C:
 		}
 
 		task, err := c.pollTask(ctx, info.UUID)
 		if err != nil {
+			if ctx.Err() != nil {
+				return nil, c.taskWaitError(parent, info.UUID)
+			}
 			return nil, err
 		}
 		if err := checkTaskState(task); err != nil {
@@ -62,6 +92,15 @@ func (c *Client) waitForTask(ctx context.Context, body []byte) ([]byte, error) {
 			return taskResultBytes(task.Result), nil
 		}
 	}
+}
+
+// taskWaitError distinguishes an interrupted run from a task that outlived the
+// configured timeout. Either way the task keeps running on the SCP side.
+func (c *Client) taskWaitError(parent context.Context, uuid string) error {
+	if err := parent.Err(); err != nil {
+		return fmt.Errorf("stopped waiting for task %s, which may still be running: %w", uuid, err)
+	}
+	return fmt.Errorf("task %s is still running after %s; it continues on the server, raise scp_task_timeout to wait longer", uuid, c.taskTimeout)
 }
 
 func taskResultBytes(r json.RawMessage) []byte {
@@ -111,9 +150,9 @@ func checkTaskState(task taskInfo) error {
 	case "FINISHED", "PENDING", "RUNNING", "":
 		return nil
 	case "ERROR", "ROLLBACK":
-		return fmt.Errorf("task %s failed: %s", task.UUID, task.Message)
+		return fmt.Errorf("task %s failed: %s", task.UUID, task.failureReason())
 	case "CANCELED", "WAITING_FOR_CANCEL":
-		return fmt.Errorf("task %s was canceled", task.UUID)
+		return fmt.Errorf("task %s was canceled: %s", task.UUID, task.failureReason())
 	default:
 		return nil
 	}

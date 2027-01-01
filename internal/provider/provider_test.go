@@ -41,6 +41,7 @@ func TestProviderCredentials(t *testing.T) {
 				"scp_access_token":  stringValue(test.accessToken),
 				"scp_refresh_token": stringValue(test.refreshToken),
 				"scp_base_url":      stringValue(nil),
+				"scp_task_timeout":  stringValue(nil),
 			})
 
 			var response frameworkprovider.ConfigureResponse
