@@ -177,6 +177,21 @@ var scpServerSnapshotSpec = scpCrudResourceSpec{
 	importIDAttrs:   []string{attrServerID, "name"},
 	createReadsBack: true,
 	validate:        validateScpServerSnapshot,
+	inferInputs:     inferSnapshotInputs,
+}
+
+// inferSnapshotInputs tells how an imported snapshot was created. An offline
+// snapshot covers the one disk that disk_name selected.
+func inferSnapshotInputs(remote map[string]any) map[string]any {
+	online, ok := remote["online"].(bool)
+	if !ok {
+		return nil
+	}
+	inputs := map[string]any{"online_snapshot": online}
+	if disks, ok := remote["disks"].([]any); ok && !online && len(disks) == 1 {
+		inputs["disk_name"] = disks[0]
+	}
+	return inputs
 }
 
 // NewScpServerSnapshotResource returns a resource that manages snapshots of an
