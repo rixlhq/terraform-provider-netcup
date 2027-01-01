@@ -45,6 +45,9 @@ func userSshKeyResourceSchema() schema.Schema {
 			"id": schema.Int64Attribute{
 				MarkdownDescription: "ID of the SSH key assigned by the API.",
 				Computed:            true,
+				PlanModifiers: []planmodifier.Int64{
+					int64planmodifier.UseStateForUnknown(),
+				},
 			},
 			"name": schema.StringAttribute{
 				MarkdownDescription: "Name of the SSH key.",

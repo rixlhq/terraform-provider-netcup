@@ -39,7 +39,8 @@ func (r *scpCrudResource) Create(ctx context.Context, req resource.CreateRequest
 		return
 	}
 
-	body, err := r.buildBody(ctx, plan)
+	noState := tftypes.NewValue(tfType, nil)
+	body, err := r.buildBody(ctx, resourceChange{config: req.Config.Raw, plan: plan, state: noState})
 	if err != nil {
 		resp.Diagnostics.AddError("Body Error", err.Error())
 		return
@@ -82,7 +83,7 @@ func (r *scpCrudResource) Read(ctx context.Context, req resource.ReadRequest, re
 	state := req.State.Raw
 	tfType := r.schema.Type().TerraformType(ctx)
 
-	apiStateVal, err := r.readState(ctx, state, tfType)
+	refreshed, err := r.refreshState(ctx, state, tfType)
 	if err != nil {
 		if scpclient.IsNotFound(err) {
 			resp.State.RemoveResource(ctx)
@@ -91,9 +92,7 @@ func (r *scpCrudResource) Read(ctx context.Context, req resource.ReadRequest, re
 		resp.Diagnostics.AddError("SCP API Read Error", err.Error())
 		return
 	}
-
-	stateVal := overlayKnown(state, apiStateVal)
-	resp.State.Raw = r.applyIdFromAttr(state, stateVal)
+	resp.State.Raw = refreshed
 }
 
 func (r *scpCrudResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
@@ -106,12 +105,10 @@ func (r *scpCrudResource) Update(ctx context.Context, req resource.UpdateRequest
 	state := req.State.Raw
 	tfType := r.schema.Type().TerraformType(ctx)
 
-	// In Terraform's plan lifecycle, unconfigured optional attributes are
-	// null in the plan even if they exist in state. Start from the state
-	// values and overlay the plan so path parameters (e.g. server_id, id)
-	// that are not in the plan remain available, and for PATCH endpoints
-	// that do not echo every attribute.
-	combined := overlayKnown(state, plan)
+	// Computed attributes without a configured value are unknown in the plan.
+	// Take them from state so path parameters (e.g. id) remain available, and
+	// for PATCH endpoints that do not echo every attribute.
+	combined := resolveUnknowns(plan, state)
 
 	// Path parameters are known from the combined state/plan, while the
 	// request body is built from the planned configuration.
@@ -121,7 +118,7 @@ func (r *scpCrudResource) Update(ctx context.Context, req resource.UpdateRequest
 		return
 	}
 
-	tbody, err := r.buildBody(ctx, plan)
+	tbody, err := r.buildBody(ctx, resourceChange{config: req.Config.Raw, plan: plan, state: state})
 	if err != nil {
 		resp.Diagnostics.AddError("Body Error", err.Error())
 		return
@@ -207,7 +204,7 @@ func (r *scpCrudResource) ImportState(ctx context.Context, req resource.ImportSt
 		return
 	}
 
-	apiStateVal, err := r.readState(ctx, importVal, tfType)
+	imported, err := r.refreshState(ctx, importVal, tfType)
 	if err != nil {
 		if scpclient.IsNotFound(err) {
 			resp.Diagnostics.AddError("Import Not Found", err.Error())
@@ -217,6 +214,5 @@ func (r *scpCrudResource) ImportState(ctx context.Context, req resource.ImportSt
 		return
 	}
 
-	stateVal := overlayKnown(importVal, apiStateVal)
-	resp.State.Raw = r.applyIdFromAttr(importVal, stateVal)
+	resp.State.Raw = imported
 }

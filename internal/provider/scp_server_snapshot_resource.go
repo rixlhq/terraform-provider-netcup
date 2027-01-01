@@ -44,6 +44,9 @@ var scpServerSnapshotSchema = schema.Schema{
 		"id": schema.StringAttribute{
 			Computed:    true,
 			Description: "Terraform identifier, set to the snapshot name.",
+			PlanModifiers: []planmodifier.String{
+				stringplanmodifier.UseStateForUnknown(),
+			},
 		},
 		attrServerID: schema.Int64Attribute{
 			Required:    true,

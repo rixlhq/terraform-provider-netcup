@@ -9,6 +9,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 )
@@ -23,33 +25,7 @@ const (
 // IPv4 and IPv6 addresses through the netcup SCP REST API.
 func NewScpRdnsResource() resource.Resource {
 	return &scpCrudResource{
-		schema: schema.Schema{
-			Description: "Manages reverse DNS entries for an IPv4 or IPv6 address.",
-			Attributes: map[string]schema.Attribute{
-				"id": schema.StringAttribute{
-					Computed:    true,
-					Description: "Terraform identifier, set to the IP address.",
-				},
-				"ip_version": schema.StringAttribute{
-					Required:    true,
-					Description: "IP version. Must be ipv4 or ipv6.",
-					Validators: []validator.String{
-						stringvalidator.OneOf("ipv4", "ipv6"),
-					},
-				},
-				"ip": schema.StringAttribute{
-					Required:    true,
-					Description: "The IPv4 or IPv6 address whose rDNS entry is managed.",
-				},
-				"rdns": schema.StringAttribute{
-					Required:    true,
-					Description: "Reverse DNS hostname.",
-					Validators: []validator.String{
-						scpMaxLenValidator(),
-					},
-				},
-			},
-		},
+		schema: scpRdnsSchema(),
 		spec: scpCrudResourceSpec{
 			typeName:      "scp_rdns",
 			createPath:    "/api/v1/rdns/{ip_version}",
@@ -64,7 +40,48 @@ func NewScpRdnsResource() resource.Resource {
 			bodyExclude:   []string{"ip_version", "id"},
 			idFromAttr:    "ip",
 			importIDAttrs: []string{"ip_version", "ip"},
-			validate:      validateScpRdnsConfig,
+			// An address without an entry answers 200 with a null rdns.
+			absentWhenNull: "rdns",
+			validate:       validateScpRdnsConfig,
+		},
+	}
+}
+
+func scpRdnsSchema() schema.Schema {
+	return schema.Schema{
+		Description: "Manages reverse DNS entries for an IPv4 or IPv6 address.",
+		Attributes: map[string]schema.Attribute{
+			"id": schema.StringAttribute{
+				Computed:    true,
+				Description: "Terraform identifier, set to the IP address.",
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
+			},
+			"ip_version": schema.StringAttribute{
+				Required:    true,
+				Description: "IP version. Must be ipv4 or ipv6.",
+				Validators: []validator.String{
+					stringvalidator.OneOf("ipv4", "ipv6"),
+				},
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.RequiresReplace(),
+				},
+			},
+			"ip": schema.StringAttribute{
+				Required:    true,
+				Description: "The IPv4 or IPv6 address whose rDNS entry is managed. Changing it replaces the entry.",
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.RequiresReplace(),
+				},
+			},
+			"rdns": schema.StringAttribute{
+				Required:    true,
+				Description: "Reverse DNS hostname.",
+				Validators: []validator.String{
+					scpMaxLenValidator(),
+				},
+			},
 		},
 	}
 }
