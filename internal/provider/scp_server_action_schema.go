@@ -32,7 +32,8 @@ var scpServerActionSchema = schema.Schema{
 			PlanModifiers: []planmodifier.String{
 				stringplanmodifier.RequiresReplace(),
 			},
-			Description: "Action to execute. Supported: start, stop, reset, powercycle, suspend, rescue_activate, rescue_deactivate, iso_attach, iso_detach, snapshot_create, snapshot_revert, snapshot_export, snapshot_delete, snapshot_dryrun, disk_format, disk_driver_update, image_setup, user_image_setup, storage_optimize, firewall_reapply, firewall_restore.",
+			Validators:          []validator.String{stringvalidator.OneOf(serverActionNames()...)},
+			MarkdownDescription: serverActionDescription(),
 		},
 		"arguments": schema.MapAttribute{
 			Optional:    true,

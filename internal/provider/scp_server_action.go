@@ -4,8 +4,10 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/action"
 	"github.com/hashicorp/terraform-plugin-framework/action/schema"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/rixlhq/terraform-provider-netcup/internal/providerdata"
 	"github.com/rixlhq/terraform-provider-netcup/internal/scpclient"
@@ -43,8 +45,9 @@ func (a *scpServerAction) Schema(_ context.Context, _ action.SchemaRequest, resp
 				Description: "Id of the server to run the action on.",
 			},
 			"action": schema.StringAttribute{
-				Required:    true,
-				Description: "Action to execute. Supported: start, stop, reset, powercycle, suspend, rescue_activate, rescue_deactivate, iso_attach, iso_detach, snapshot_create, snapshot_revert, snapshot_export, snapshot_delete, snapshot_dryrun, disk_format, disk_driver_update, image_setup, user_image_setup, storage_optimize, firewall_reapply, firewall_restore.",
+				Required:            true,
+				Validators:          []validator.String{stringvalidator.OneOf(serverActionNames()...)},
+				MarkdownDescription: serverActionDescription(),
 			},
 			"arguments": schema.MapAttribute{
 				Optional:    true,

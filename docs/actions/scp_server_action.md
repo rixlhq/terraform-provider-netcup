@@ -52,7 +52,7 @@ resource "terraform_data" "config_version" {
 
 ### Required
 
-- `action` (String) Action to execute. Supported: start, stop, reset, powercycle, suspend, rescue_activate, rescue_deactivate, iso_attach, iso_detach, snapshot_create, snapshot_revert, snapshot_export, snapshot_delete, snapshot_dryrun, disk_format, disk_driver_update, image_setup, user_image_setup, storage_optimize, firewall_reapply, firewall_restore.
+- `action` (String) Action to execute. Supported: `disk_driver_update`, `disk_format`, `firewall_reapply`, `firewall_restore`, `image_setup`, `iso_attach`, `iso_detach`, `powercycle`, `rescue_activate`, `rescue_deactivate`, `reset`, `snapshot_create`, `snapshot_delete`, `snapshot_dryrun`, `snapshot_export`, `snapshot_revert`, `start`, `stop`, `storage_optimize`, `suspend`, `user_image_setup`.
 - `server_id` (Number) Id of the server to run the action on.
 
 ### Optional

@@ -3,7 +3,10 @@ package provider
 import (
 	"context"
 	"fmt"
+	"maps"
 	"net/http"
+	"slices"
+	"strings"
 
 	"github.com/rixlhq/terraform-provider-netcup/internal/scpclient"
 )
@@ -15,6 +18,15 @@ type serverActionRequest struct {
 	action   string
 	args     map[string]string
 	body     string
+}
+
+// serverActionNames returns the supported values of the action attribute.
+func serverActionNames() []string {
+	return slices.Sorted(maps.Keys(actionSpecs))
+}
+
+func serverActionDescription() string {
+	return "Action to execute. Supported: `" + strings.Join(serverActionNames(), "`, `") + "`."
 }
 
 // runServerAction builds and sends the request, waiting for any task it starts.
